@@ -13,8 +13,8 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Only supersede branch (rolling latest) runs; never cancel in-flight tag releases.
-  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+  # Never cancel in-flight publishes (tag releases or rolling latest uploads).
+  cancel-in-progress: false
 
 env:
   ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -24,9 +24,16 @@ env:
 
 jobs:
   build-android-release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Prepare release keystore
         if: env.ANDROID_KEYSTORE_BASE64 != ''
@@ -44,19 +51,23 @@ jobs:
           fi
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Use Node.js 22
-        uses: actions/setup-node@v7
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '22'
-          cache: 'yarn'
+          node-version: '24'
+          # disabled: same cache-poisoning rule for yarn cache
+          package-manager-cache: false
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # disabled: publishing workflow must not read attacker-writable caches (zizmor cache-poisoning)
+          cache-disabled: true
 
       - name: Install Dependencies
         run: yarn install --frozen-lockfile
@@ -66,12 +77,26 @@ jobs:
       - name: Build Android APK
         run: cd android && ./gradlew assemble${{ steps.apk.outputs.variant == 'release' && 'Release' || 'Debug' }} --no-daemon
 
+      - name: Generate APK checksums
+        env:
+          VARIANT: ${{ steps.apk.outputs.variant }}
+        run: |
+          cd "android/app/build/outputs/apk/$VARIANT"
+          sha256sum ./*.apk | tee "$GITHUB_WORKSPACE/apk-sha256sums.txt"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: 'android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk'
+
       - name: Publish tag release
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ github.ref_name }}
-          files: android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
+          files: |
+            android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
+            apk-sha256sums.txt
           body: |
             Build of `${{ github.ref_name }}`. ${{ env.ANDROID_KEYSTORE_BASE64 != '' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}
 
@@ -88,12 +113,14 @@ jobs:
 
       - name: Publish rolling latest build
         if: github.ref_type == 'branch'
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: latest
           name: Latest master build
           prerelease: true
           make_latest: false
-          files: android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
+          files: |
+            android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
+            apk-sha256sums.txt
           body: |
             Rolling APK built from master (commit ${{ github.sha }}). Assets are replaced on every merge to `master`. ${{ env.ANDROID_KEYSTORE_BASE64 != '' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}
