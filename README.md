@@ -3,6 +3,7 @@
 [![CI](https://github.com/xRahul/NotifyAvailability/actions/workflows/ci.yml/badge.svg)](https://github.com/xRahul/NotifyAvailability/actions/workflows/ci.yml)
 [![GitHub license](https://img.shields.io/github/license/xRahul/NotifyAvailability.svg)](https://github.com/xRahul/NotifyAvailability/blob/master/LICENSE)
 [![Releases](https://img.shields.io/github/release/xRahul/NotifyAvailability.svg)](https://github.com/xRahul/NotifyAvailability/releases/latest)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/xRahul/NotifyAvailability/badge)](https://scorecard.dev/viewer/?uri=github.com/xRahul/NotifyAvailability)
 
 NotifyAvailability watches a webpage for you and posts a local notification when a piece of text appears on it. You pick a URL, the search text, and whether you care about presence or absence; the app re-checks about every 15 minutes in the background until you press Stop. The classic use case: get pinged when a movie booking site finally opens sales for your date.
 
