@@ -42,8 +42,8 @@ jobs:
           node-version: '24'
       - name: Install Dependencies
         run: yarn install --frozen-lockfile
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+      - name: Build (manual for RN)
+        run: cd android && ./gradlew assembleDebug --no-daemon
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
