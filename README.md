@@ -35,10 +35,12 @@ The 2019 version used `react-native-push-notification` and a JS timer (`react-na
 
 ## Requirements
 
-- Node.js >= 22.11.0 (enforced via `engines` in package.json)
+- Node.js >=22.13.0 (enforced via `engines` in package.json)
 - Yarn 1.x
 - JDK 17 (Android builds; RN-required — RNGP JdkConfiguratorUtils forces Java 17 toolchain for RN 0.89, JDK 21 breaks plugin — do not bump)
 - Android SDK set up for React Native 0.89
+
+Toolchain waiver: RN 0.89 native toolchain deliberately retained at Gradle 8.14.5 (android/gradle/wrapper/gradle-wrapper.properties) / AGP 8.12.3 / Kotlin 2.2.20 (scripts/patch-rn-gradle.js): KSP/AsyncStorage compatibility; SDK 36/NDK 27.1; revisit at targetSdk 37 deadline.
 
 ## Getting Started
 
