@@ -26,7 +26,7 @@ const UrlInput = ({ url, setUrl, persist, onSubmitEditing }: UrlInputProps) => {
       placeholder="Enter URL https://..."
       placeholderTextColor="#64748b"
       returnKeyType="next"
-      blurOnSubmit={false}
+      submitBehavior="submit"
       onSubmitEditing={onSubmitEditing}
       accessibilityLabel="URL input"
     />
