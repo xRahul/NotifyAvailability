@@ -11,8 +11,8 @@ const file = path.join(
 );
 try {
   if (!fs.existsSync(file)) {
-    console.log('patch: file not found, skipping');
-    process.exit(0);
+    console.error('patch: file not found');
+    process.exit(1);
   }
   let content = fs.readFileSync(file, 'utf8');
   const kotlinDesired = '2.2.20';
@@ -46,9 +46,10 @@ try {
   } else if (hasDesiredKotlin && hasDesiredAgp) {
     console.log('patch: already at 2.2.20/8.12.3');
   } else {
-    console.log('patch: no matching version found');
+    console.error('patch: no matching version found');
+    process.exit(1);
   }
 } catch (e) {
   console.error('patch failed', e);
-  process.exit(0);
+  process.exit(1);
 }

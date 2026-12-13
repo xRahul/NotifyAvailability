@@ -36,8 +36,7 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Scan
         id: scan
-        continue-on-error: true  # advisory until lockfiles/baseline cleared; tighten to a gate after RN 0.89
-        run: osv-scanner scan source -r --allow-no-lockfiles --format json --output osv-report.json . || true
+        run: osv-scanner scan source -r --allow-no-lockfiles --format json --output osv-report.json .
       - name: Upload OSV report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
