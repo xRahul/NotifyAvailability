@@ -16,12 +16,6 @@ concurrency:
   # Never cancel in-flight publishes (tag releases or rolling latest uploads).
   cancel-in-progress: false
 
-env:
-  ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-  ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-  ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-  ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-
 jobs:
   build-android-release:
     runs-on: ubuntu-24.04
@@ -36,15 +30,23 @@ jobs:
           persist-credentials: false
 
       - name: Prepare release keystore
-        if: env.ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Release keystore not configured; skipping."
+            exit 0
+          fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
           echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/release.keystore" >> "$GITHUB_ENV"
 
       - name: Resolve build variant
         id: apk
         run: |
-          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+          if [ -n "$ANDROID_KEYSTORE_FILE" ]; then
             echo "variant=release" >> "$GITHUB_OUTPUT"
           else
             echo "variant=debug" >> "$GITHUB_OUTPUT"
@@ -78,9 +80,21 @@ jobs:
       - name: Build Android APK
         env:
           VARIANT: ${{ steps.apk.outputs.variant }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           TITLE=$(printf '%s' "$VARIANT" | sed 's/^./\U&/')
           cd android && ./gradlew "assemble$TITLE" --no-daemon
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          format: cyclonedx-json
+          output-file: sbom.cyclonedx.json
+          upload-artifact: false
+          upload-release-assets: false
 
       - name: Generate APK checksums
         env:
@@ -96,14 +110,15 @@ jobs:
 
       - name: Publish tag release
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ github.ref_name }}
           files: |
             android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
             apk-sha256sums.txt
+            sbom.cyclonedx.json
           body: |
-            Build of `${{ github.ref_name }}`. ${{ env.ANDROID_KEYSTORE_BASE64 != '' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}
+            Build of `${{ github.ref_name }}`. ${{ steps.apk.outputs.variant == 'release' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}
 
       # The rolling release replaces same-name assets but keeps differently
       # named ones (e.g. after a debug→release variant switch), so purge old
@@ -118,7 +133,7 @@ jobs:
 
       - name: Publish rolling latest build
         if: github.ref_type == 'branch'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: latest
           name: Latest master build
@@ -127,5 +142,6 @@ jobs:
           files: |
             android/app/build/outputs/apk/${{ steps.apk.outputs.variant }}/*.apk
             apk-sha256sums.txt
+            sbom.cyclonedx.json
           body: |
-            Rolling APK built from master (commit ${{ github.sha }}). Assets are replaced on every merge to `master`. ${{ env.ANDROID_KEYSTORE_BASE64 != '' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}
+            Rolling APK built from master (commit ${{ github.sha }}). Assets are replaced on every merge to `master`. ${{ steps.apk.outputs.variant == 'release' && 'Signed with the release keystore.' || 'Unsigned debug-keystore artifact (secrets not configured).' }}

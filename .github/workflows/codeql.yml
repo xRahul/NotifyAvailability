@@ -28,14 +28,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # JDK 17 exception: RN-required (RNGP JdkConfiguratorUtils forces Java 17 toolchain for RN 0.89; JDK 21 breaks plugin — do not bump).
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
           distribution: 'temurin'
+      # javascript-typescript not enabled: node_modules/** exclusion via paths-ignore not yet proven in a CodeQL run — add only after verifying that exclusion.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: java-kotlin
+          config-file: .github/codeql/codeql-config.yml
       - name: Use Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

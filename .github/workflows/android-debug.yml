@@ -19,6 +19,7 @@ jobs:
         with:
           persist-credentials: false
 
+      # JDK 17 exception: RN-required (RNGP JdkConfiguratorUtils forces Java 17 toolchain for RN 0.89; JDK 21 breaks plugin — do not bump).
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
