@@ -23,7 +23,7 @@ NotifyAvailability watches a webpage for you and posts a local notification when
 
 | Layer                 | Library                                                                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Framework             | React Native 0.87 (React 19.2), TypeScript strict                                                                                                |
+| Framework             | React Native 0.89 (React 19.3.0), TypeScript strict                                                                                                |
 | Notifications         | [react-native-notify-kit](https://www.npmjs.com/package/react-native-notify-kit) 10.5                                                            |
 | Background scheduling | [react-native-background-fetch](https://www.npmjs.com/package/react-native-background-fetch) 4.4 (JobScheduler-backed periodic fetch on Android) |
 | Persistence           | @react-native-async-storage/async-storage 3.1                                                                                                    |
@@ -37,8 +37,8 @@ The 2019 version used `react-native-push-notification` and a JS timer (`react-na
 
 - Node.js >= 22.11.0 (enforced via `engines` in package.json)
 - Yarn 1.x
-- JDK 17 (Android builds)
-- Android SDK set up for React Native 0.87
+- JDK 17 (Android builds; RN-required — RNGP JdkConfiguratorUtils forces Java 17 toolchain for RN 0.89, JDK 21 breaks plugin — do not bump)
+- Android SDK set up for React Native 0.89
 
 ## Getting Started
 
@@ -56,7 +56,7 @@ yarn typecheck
 yarn test
 ```
 
-CI runs all three on Node 22 for every push and pull request (`.github/workflows/ci.yml`).
+CI runs all three on Node 24 for every push and pull request (`.github/workflows/ci.yml`).
 
 ### Building an APK
 

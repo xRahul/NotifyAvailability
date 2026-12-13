@@ -9,7 +9,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -50,6 +50,7 @@ jobs:
             echo "variant=debug" >> "$GITHUB_OUTPUT"
           fi
 
+      # JDK 17 exception: RN-required (RNGP JdkConfiguratorUtils forces Java 17 toolchain for RN 0.89; JDK 21 breaks plugin — do not bump).
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -75,7 +76,11 @@ jobs:
       # Signed with the dedicated keystore when the ANDROID_KEYSTORE_*
       # secrets are configured; otherwise falls back to the debug keystore.
       - name: Build Android APK
-        run: cd android && ./gradlew assemble${{ steps.apk.outputs.variant == 'release' && 'Release' || 'Debug' }} --no-daemon
+        env:
+          VARIANT: ${{ steps.apk.outputs.variant }}
+        run: |
+          TITLE=$(printf '%s' "$VARIANT" | sed 's/^./\U&/')
+          cd android && ./gradlew "assemble$TITLE" --no-daemon
 
       - name: Generate APK checksums
         env:
