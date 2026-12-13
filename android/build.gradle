@@ -5,7 +5,9 @@ buildscript {
         compileSdkVersion = 36
         targetSdkVersion = 36
         ndkVersion = "27.1.12297006"
-        // Align with KSP 2.2.20-2.0.4 (Kotlin 2.2.20, latest patch that AsyncStorage supports) for Gradle 8.14.5 + AGP 8.12.3
+        // Kotlin 2.2.20 aligned via scripts/patch-rn-gradle.js downgrade of the RN 0.89 plugin
+        // catalog (2.3.21 -> 2.2.20), for Gradle 8.14.5 + AGP 8.12.3 + KSP/AsyncStorage compat.
+        // SDK 36 / NDK 27.1 deferred deliberately until the targetSdk 37 deadline.
         kotlinVersion = "2.2.20"
     }
     repositories {

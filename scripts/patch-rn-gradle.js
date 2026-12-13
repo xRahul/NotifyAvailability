@@ -20,8 +20,8 @@ try {
   let kotlinPatched = false;
   let agpPatched = false;
 
-  // kotlin: handle 2.4.0, 2.2.10, 2.2.0 -> 2.2.20 (2.2.20 = already)
-  const kotlinVersions = ['2.4.0', '2.2.10', '2.2.0'];
+  // kotlin: handle 2.4.0, 2.3.21, 2.2.10, 2.2.0 -> 2.2.20 (2.2.20 = already)
+  const kotlinVersions = ['2.4.0', '2.3.21', '2.2.10', '2.2.0'];
   for (const v of kotlinVersions) {
     const from = `kotlin = "${v}"`;
     const to = `kotlin = "${kotlinDesired}"`;
