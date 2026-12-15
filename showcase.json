@@ -1,13 +1,13 @@
 {
   "title": "NotifyAvailability",
   "shortTitle": "NotifyAvailability",
-  "tagline": "Get notified when a webpage changes — text found, or text gone.",
-  "summary": "Watch any webpage for specific text and get a local notification the moment it appears — or disappears. Built for moments like booking opening for your chosen date, without you refreshing by hand.",
+  "tagline": "Know when a webpage changes — text appears or disappears.",
+  "summary": "Watch any webpage for specific text and get a local notification the next time it checks — when the text appears, or when it disappears. Built for moments like booking pages opening for your chosen date, without refreshing by hand.",
   "features": [
-    "Background watch rechecks every ~15 minutes until you stop it",
+    "Background checks about every 15 minutes until you stop watching",
     "Alert when text appears — or when it disappears",
-    "Live preview shows exactly what the checker sees",
-    "Watch auto-resumes if the app closes mid-watch"
+    "Live preview opens the page so you can see what you are watching",
+    "Watch resumes automatically if the app closes mid-watch"
   ],
   "stack": [
     "React Native",
@@ -40,16 +40,31 @@
   ],
   "faqs": [
     {
-      "q": "How often does it check?",
-      "a": "About every 15 minutes using Android background scheduling, until you press Stop Checking."
+      "q": "Is it free?",
+      "a": "Yes. It is open source under Apache-2.0; download the APK from GitHub releases."
     },
     {
-      "q": "Can it alert me when text disappears?",
-      "a": "Yes. Turn on “Search Absence of Text” to be notified when matching text goes away."
+      "q": "Do I need an account?",
+      "a": "No. There is no sign-up, no server and no push service; checks and notifications stay on your phone."
     },
     {
-      "q": "Does it work with desktop-only sites?",
-      "a": "Choose Desktop as the webpage type. The app sends a desktop User-Agent for both background checks and the live preview."
+      "q": "How do I install it?",
+      "a": "Download the APK from GitHub releases and open it on your Android phone. You may need to allow your browser or file manager to install apps."
+    },
+    {
+      "q": "Does it work on iPhone?",
+      "a": "No. NotifyAvailability is an Android app built with React Native."
+    },
+    {
+      "q": "Why did a check arrive late?",
+      "a": "Android may delay background work to save battery. Checks are scheduled about every 15 minutes, but exact timing depends on the system."
     }
-  ]
+  ],
+  "facts": [
+    "Android",
+    "Apache-2.0"
+  ],
+  "seoTitle": "NotifyAvailability — Webpage text alerts for Android",
+  "seoDescription": "NotifyAvailability watches any webpage for chosen text and sends a local Android notification when it appears or disappears. Free, no account.",
+  "programmingLanguage": "TypeScript"
 }
