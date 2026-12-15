@@ -14,7 +14,8 @@
   "image": {
     "src": "screenshots/movie-use-case-notify-availability.jpg",
     "width": 360,
-    "height": 640
+    "height": 640,
+    "crop": { "x": 0, "y": 0, "w": 1, "h": 0.48 }
   },
   "imageAlt": "NotifyAvailability watching a movie booking page for availability",
   "diagram": {
