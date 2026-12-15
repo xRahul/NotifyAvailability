@@ -2,5 +2,5 @@ flowchart TB
   configure["Configure watch<br/>URL · text · mode"] --> check["Background check<br/>about every 15 minutes"]
   check --> fetch["Fetch page & compare"]
   fetch --> notify["Notify you<br/>text changed"]
-  fetch --> keep["Keep watching<br/>recheck next"]
+  fetch --> keep["Keep checking<br/>recheck next"]
   keep --> check
