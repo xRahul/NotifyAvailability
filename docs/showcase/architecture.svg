@@ -23,17 +23,17 @@
     <text class="dtitle" x="200.0" y="276" text-anchor="middle">Fetch page &amp; compare</text>
   </g>
   <path class="dedge dedge-plain" d="M200 300 V314"/>
-  <path class="dedge" marker-end="url(#diag-arrow)" d="M200 314 H115 V326"/>
-  <path class="dedge" marker-end="url(#diag-arrow)" d="M200 314 H285 V326"/>
+  <path class="dedge" marker-end="url(#diag-arrow)" d="M200 314 H110 V326"/>
+  <path class="dedge" marker-end="url(#diag-arrow)" d="M200 314 H290 V326"/>
   <g>
-    <rect class="dbox" x="40" y="328" width="150" height="78" rx="14"/>
-    <text class="dtitle" x="115.0" y="362" text-anchor="middle">Notify you</text>
-    <text class="dsub" x="115.0" y="387" text-anchor="middle">when text changes</text>
+    <rect class="dbox" x="26" y="328" width="168" height="78" rx="14"/>
+    <text class="dtitle" x="110" y="362" text-anchor="middle">Notify you</text>
+    <text class="dsub" x="110" y="387" text-anchor="middle">text changed</text>
   </g>
   <g>
-    <rect class="dbox" x="210" y="328" width="150" height="78" rx="14"/>
-    <text class="dtitle" x="285.0" y="362" text-anchor="middle">Keep watching</text>
-    <text class="dsub" x="285.0" y="387" text-anchor="middle">recheck next</text>
+    <rect class="dbox" x="206" y="328" width="168" height="78" rx="14"/>
+    <text class="dtitle" x="290" y="362" text-anchor="middle">Keep watching</text>
+    <text class="dsub" x="290" y="387" text-anchor="middle">recheck next</text>
   </g>
-  <path class="dedge" marker-end="url(#diag-arrow)" d="M360 367 H384 V167 H362"/>
+  <path class="dedge" marker-end="url(#diag-arrow)" d="M374 367 H386 V167 H362"/>
 </svg>
