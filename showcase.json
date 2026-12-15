@@ -9,20 +9,47 @@
     "Live preview shows exactly what the checker sees",
     "Watch auto-resumes if the app closes mid-watch"
   ],
-  "stack": ["React Native", "TypeScript", "Android"],
+  "stack": [
+    "React Native",
+    "TypeScript",
+    "Android"
+  ],
   "kind": "android-app",
   "image": {
-    "src": "screenshots/movie-use-case-notify-availability.jpg",
-    "width": 360,
-    "height": 640,
-    "crop": { "x": 0, "y": 0, "w": 1, "h": 0.48 }
+    "src": "docs/showcase/hero.png",
+    "width": 1080,
+    "height": 2244
   },
-  "imageAlt": "NotifyAvailability watching a movie booking page for availability",
+  "imageAlt": "NotifyAvailability settings screen with URL, search text and watch options",
   "diagram": {
     "src": "docs/showcase/architecture.svg",
     "alt": "NotifyAvailability watch flow diagram"
   },
   "diagramAlt": "Flow from configuring a watch through background scheduling to notification",
   "architecture": "The user configures a URL, search text and mode. A background fetch job (Android JobScheduler) rechecks on a ~15-minute cadence, compares presence of the text, and posts a local notification; configuration persists in AsyncStorage and the watch auto-resumes after relaunch.",
-  "links": {}
+  "links": {
+    "releases": "https://github.com/xRahul/NotifyAvailability/releases/latest"
+  },
+  "license": "Apache-2.0",
+  "problem": "Tickets, appointments and restocks appear on arbitrary webpages at unpredictable times. Refreshing the page by hand all day does not scale, and most alert services want an account or a paid plan.",
+  "architectureLay": "Tell it what page to watch and which words you care about. It checks quietly in the background and taps you on the shoulder with a local notification when the words appear — or vanish.",
+  "decisions": [
+    "React Native keeps the UI, storage and background wiring in one TypeScript codebase.",
+    "Background checks use Android JobScheduler instead of a persistent foreground service, to respect battery life.",
+    "Everything stays local: no server, no account and no push service."
+  ],
+  "faqs": [
+    {
+      "q": "How often does it check?",
+      "a": "About every 15 minutes using Android background scheduling, until you press Stop Checking."
+    },
+    {
+      "q": "Can it alert me when text disappears?",
+      "a": "Yes. Turn on “Search Absence of Text” to be notified when matching text goes away."
+    },
+    {
+      "q": "Does it work with desktop-only sites?",
+      "a": "Choose Desktop as the webpage type. The app sends a desktop User-Agent for both background checks and the live preview."
+    }
+  ]
 }
