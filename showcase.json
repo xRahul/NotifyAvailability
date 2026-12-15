@@ -1,0 +1,27 @@
+{
+  "title": "NotifyAvailability",
+  "shortTitle": "NotifyAvailability",
+  "tagline": "Get notified when a webpage changes — text found, or text gone.",
+  "summary": "Watch any webpage for specific text and get a local notification the moment it appears — or disappears. Built for moments like booking opening for your chosen date, without you refreshing by hand.",
+  "features": [
+    "Background watch rechecks every ~15 minutes until you stop it",
+    "Alert when text appears — or when it disappears",
+    "Live preview shows exactly what the checker sees",
+    "Watch auto-resumes if the app closes mid-watch"
+  ],
+  "stack": ["React Native", "TypeScript", "Android"],
+  "kind": "android-app",
+  "image": {
+    "src": "screenshots/movie-use-case-notify-availability.jpg",
+    "width": 360,
+    "height": 640
+  },
+  "imageAlt": "NotifyAvailability watching a movie booking page for availability",
+  "diagram": {
+    "src": "docs/showcase/architecture.svg",
+    "alt": "NotifyAvailability watch flow diagram"
+  },
+  "diagramAlt": "Flow from configuring a watch through background scheduling to notification",
+  "architecture": "The user configures a URL, search text and mode. A background fetch job (Android JobScheduler) rechecks on a ~15-minute cadence, compares presence of the text, and posts a local notification; configuration persists in AsyncStorage and the watch auto-resumes after relaunch.",
+  "links": {}
+}
