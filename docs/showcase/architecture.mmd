@@ -1,9 +1,6 @@
-flowchart TD
-    configure["Configure watch<br/>URL + text + mode"] --> scheduler["Scheduler<br/>recheck ~15 min"]
-    scheduler --> fetch["Fetch page"]
-    fetch --> present{"Text present?"}
-    present -->|"match"| notify["Local notification"]
-    present -->|"no match"| keep["Keep watching"]
-    keep --> scheduler
-    notify --> scheduler
-    stop["Stop watch"] --> cancel["Cancel background job"]
+flowchart TB
+  configure["Configure watch<br/>URL · text · mode"] --> check["Background check<br/>about every 15 minutes"]
+  check --> fetch["Fetch page & compare"]
+  fetch --> notify["Notify you<br/>when text changes"]
+  fetch --> keep["Keep watching<br/>recheck next"]
+  keep --> check
