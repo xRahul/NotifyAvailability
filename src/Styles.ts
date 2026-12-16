@@ -1,56 +1,5 @@
 import { Platform, StatusBar, StyleSheet } from 'react-native';
 
-export const COLORS = {
-  dark: {
-    bg: '#0f172a',
-    cardBg: '#1e293b',
-    cardBorder: '#334155',
-    inputBg: '#0f172a',
-    inputBorder: '#475569',
-    text: '#f8fafc',
-    textMuted: '#94a3b8',
-    textSecondary: '#cbd5e1',
-    placeholder: '#64748b',
-    primary: '#3b82f6',
-    primaryPressed: '#2563eb',
-    danger: '#ef4444',
-    dangerPressed: '#dc2626',
-    badgeActiveBg: '#064e3b',
-    badgeActiveText: '#34d399',
-    badgeIdleBg: '#334155',
-    badgeIdleText: '#94a3b8',
-    errorBg: '#450a0a',
-    errorBorder: '#991b1b',
-    errorText: '#f87171',
-    divider: '#334155',
-  },
-  light: {
-    bg: '#f8fafc',
-    cardBg: '#ffffff',
-    cardBorder: '#e2e8f0',
-    inputBg: '#ffffff',
-    inputBorder: '#cbd5e1',
-    text: '#0f172a',
-    textMuted: '#64748b',
-    textSecondary: '#334155',
-    placeholder: '#94a3b8',
-    primary: '#2563eb',
-    primaryPressed: '#1d4ed8',
-    danger: '#dc2626',
-    dangerPressed: '#b91c1c',
-    badgeActiveBg: '#dcfce7',
-    badgeActiveText: '#15803d',
-    badgeIdleBg: '#f1f5f9',
-    badgeIdleText: '#64748b',
-    errorBg: '#fef2f2',
-    errorBorder: '#fecaca',
-    errorText: '#dc2626',
-    divider: '#e2e8f0',
-  },
-};
-
-export const getTheme = (isDark: boolean) => (isDark ? COLORS.dark : COLORS.light);
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -141,12 +90,6 @@ const styles = StyleSheet.create({
   pickerOverView: {
     paddingVertical: 8,
   },
-  pickerLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
   pickerText: {
     fontSize: 14,
     fontWeight: '500',
@@ -233,33 +176,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 3,
     elevation: 3,
-  },
-  actionButton: {
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
-    elevation: 3,
-  },
-  buttonStart: {
-    backgroundColor: '#2563eb',
-  },
-  buttonStop: {
-    backgroundColor: '#dc2626',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 0.3,
   },
   loadingContainer: {
     marginTop: 14,
