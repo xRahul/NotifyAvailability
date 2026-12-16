@@ -76,7 +76,10 @@ def enableSeparateBuildPerCPUArchitecture = true
  * give correct results when using with locales other than en-US. Note that
  * this variant is about 6MiB larger per architecture than default.
  */
-def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
+def versionProps = new Properties()
+file("../version.properties").withInputStream { versionProps.load(it) }
+def appVersionCode = (project.findProperty("versionCode") ?: versionProps.getProperty("versionCode")).toInteger()
+def appVersionName = project.findProperty("versionName") ?: versionProps.getProperty("versionName")
 
 android {
     ndkVersion rootProject.ext.ndkVersion
@@ -88,8 +91,8 @@ android {
         applicationId "com.notifyavailability"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "1.0.0"
+        versionCode appVersionCode
+        versionName appVersionName
     }
     signingConfigs {
         debug {
@@ -99,7 +102,7 @@ android {
             keyPassword 'android'
         }
         // CI provides these via environment variables; when they are absent
-        // (local builds) release falls back to the debug keystore below.
+        // the release APK stays unsigned.
         if (System.getenv('ANDROID_KEYSTORE_FILE') != null) {
             release {
                 storeFile file(System.getenv('ANDROID_KEYSTORE_FILE'))
@@ -116,12 +119,11 @@ android {
         release {
             if (System.getenv('ANDROID_KEYSTORE_FILE') != null) {
                 signingConfig signingConfigs.release
-            } else {
-                // Caution! In production, you need to generate your own keystore file.
-                // see https://reactnative.dev/docs/signed-apk-android.
-                signingConfig signingConfigs.debug
             }
+            // No else branch on purpose: a release APK must never carry the debug key.
+            // Local unsigned builds are expected to fail apksigner verification.
             minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
@@ -150,9 +152,5 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
-    if (hermesEnabled.toBoolean()) {
-        implementation("com.facebook.react:hermes-android")
-    } else {
-        implementation jscFlavor
-    }
+    implementation("com.facebook.react:hermes-android")
 }
