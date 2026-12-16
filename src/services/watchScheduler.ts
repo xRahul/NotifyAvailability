@@ -3,7 +3,7 @@ import BackgroundFetch, {
 } from 'react-native-background-fetch';
 
 import { loadWatchConfig } from '../storage/configStorage';
-import { WatchConfig } from '../types';
+import { WatchConfig } from '../domain/watchConfig';
 
 import { runCheck } from './checkService';
 

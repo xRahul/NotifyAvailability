@@ -1,4 +1,4 @@
-import { YesNo } from '../types';
+import { YesNo } from './watchConfig';
 
 export const yesNoToBool = (value: YesNo): boolean => value === 'yes';
 

@@ -6,7 +6,7 @@ import {
   showAvailabilityNotification,
 } from '../src/services/notificationService';
 import { saveWatchConfig } from '../src/storage/configStorage';
-import { DEFAULT_CONFIG, WatchConfig } from '../src/types';
+import { DEFAULT_CONFIG, WatchConfig } from '../src/domain/watchConfig';
 
 jest.mock('../src/services/notificationService', () => ({
   __esModule: true,

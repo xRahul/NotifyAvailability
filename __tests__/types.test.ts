@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG } from '../src/types';
+import { DEFAULT_CONFIG } from '../src/domain/watchConfig';
 
 describe('types', () => {
   it('DEFAULT_CONFIG matches legacy defaults', () => {

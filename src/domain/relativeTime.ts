@@ -1,7 +1,3 @@
-export const escapeRegExp = (string: string): string => {
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-};
-
 // Hermes builds may lack Intl.RelativeTimeFormat; fall back to an
 // English-only formatter with identical output.
 const hasRtf =

@@ -1,5 +1,5 @@
 import { runCheck } from '../src/services/checkService';
-import { DEFAULT_CONFIG, WatchConfig } from '../src/types';
+import { DEFAULT_CONFIG, WatchConfig } from '../src/domain/watchConfig';
 
 jest.mock('../src/services/notificationService', () => ({
   __esModule: true,

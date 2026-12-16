@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { loadWatchConfig, saveWatchConfig } from '../src/storage/configStorage';
-import { DEFAULT_CONFIG } from '../src/types';
+import { DEFAULT_CONFIG } from '../src/domain/watchConfig';
 
 const mockStore = new Map<string, string>();
 

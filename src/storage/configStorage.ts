@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { DEFAULT_CONFIG, WatchConfig } from '../types';
+import { DEFAULT_CONFIG, WatchConfig } from '../domain/watchConfig';
 
 const CONFIG_KEYS = [
   'url',

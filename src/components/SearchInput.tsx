@@ -1,7 +1,7 @@
 import React, { forwardRef, memo } from 'react';
 import { TextInput } from 'react-native';
 import styles from '../Styles';
-import { WatchConfig } from '../types';
+import { WatchConfig } from '../domain/watchConfig';
 
 interface SearchInputProps {
   searchText: string;

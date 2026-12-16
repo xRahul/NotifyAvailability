@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import type { WebPlatformType } from '../types';
+import type { WebPlatformType } from '../domain/watchConfig';
 import {
   WEB_PLATFORM_DESKTOP,
   WEB_PLATFORM_MOBILE,

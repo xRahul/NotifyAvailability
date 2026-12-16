@@ -1,4 +1,5 @@
-import { escapeRegExp, formatRelativeTime } from '../src/utils';
+import { escapeRegExp } from '../src/domain/escapeRegExp';
+import { formatRelativeTime } from '../src/domain/relativeTime';
 
 describe('escapeRegExp', () => {
   it.each([
@@ -70,7 +71,7 @@ describe('formatRelativeTime', () => {
       delete globalRef.Intl;
       try {
         jest.resetModules();
-        const utils = require('../src/utils') as typeof import('../src/utils');
+        const utils = require('../src/domain/relativeTime') as typeof import('../src/domain/relativeTime');
         expect(utils.formatRelativeTime(ts)).toBe(expected);
       } finally {
         globalRef.Intl = originalIntl;

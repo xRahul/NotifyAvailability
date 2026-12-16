@@ -24,9 +24,9 @@ import {
   startWatch,
   stopWatch,
 } from './services/watchScheduler';
-import { DEFAULT_CONFIG, WatchConfig, WebPlatformType, YesNo } from './types';
+import { DEFAULT_CONFIG, WatchConfig, WebPlatformType, YesNo } from './domain/watchConfig';
 import { boolToYesNo } from './domain/codec';
-import { formatRelativeTime } from './utils';
+import { formatRelativeTime } from './domain/relativeTime';
 import styles from './Styles';
 
 const URL_PATTERN = /^https?:\/\//i;

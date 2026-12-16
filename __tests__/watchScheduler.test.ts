@@ -8,7 +8,7 @@ import {
 } from '../src/services/watchScheduler';
 import { runCheck } from '../src/services/checkService';
 import { loadWatchConfig } from '../src/storage/configStorage';
-import { DEFAULT_CONFIG, WatchConfig } from '../src/types';
+import { DEFAULT_CONFIG, WatchConfig } from '../src/domain/watchConfig';
 
 jest.mock('react-native-background-fetch', () => ({
   __esModule: true,

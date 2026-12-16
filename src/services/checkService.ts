@@ -1,7 +1,7 @@
 import { USER_AGENT_DESKTOP, WEB_PLATFORM_DESKTOP } from '../constants';
 
-import { CheckOutcome, WatchConfig, WebPlatformType } from '../types';
-import { escapeRegExp } from '../utils';
+import { CheckOutcome, WatchConfig, WebPlatformType } from '../domain/watchConfig';
+import { escapeRegExp } from '../domain/escapeRegExp';
 
 import {
   ensureNotificationSetup,
