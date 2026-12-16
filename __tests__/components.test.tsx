@@ -84,3 +84,10 @@ describe('picker emits selected values', () => {
     expect(onValueChange).toHaveBeenCalledWith(WEB_PLATFORM_DESKTOP, 1);
   });
 });
+
+describe('accessibility labels', () => {
+  it('keeps accessibility labels as public contracts', async () => {
+    const screen = await render(<SettingsSwitch label="Case Sensitive Search:" value onValueChange={() => {}} />);
+    expect(screen.getByLabelText('Case Sensitive Search:')).toBeTruthy();
+  });
+});

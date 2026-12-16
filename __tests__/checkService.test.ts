@@ -299,4 +299,11 @@ describe('runCheck', () => {
       expect(mockedSave).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('notifies on every consecutive matching check (pins F-02 as-is)', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    expect(await runCheck(makeCfg())).toEqual({ textFound: true, notified: true });
+    expect(await runCheck(makeCfg())).toEqual({ textFound: true, notified: true });
+    expect(mockedShow).toHaveBeenCalledTimes(2);
+  });
 });

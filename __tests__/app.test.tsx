@@ -1,7 +1,7 @@
 import React from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import notifee from 'react-native-notify-kit';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import App from '../src/App';
 import {
@@ -325,5 +325,46 @@ describe('App', () => {
       ).toBe(true),
     );
     expect(mockStore.get('webPlatformType')).toBe(WEB_PLATFORM_DESKTOP);
+  });
+
+  it('persists case-sensitivity switch both ways', async () => {
+    const screen = await render(<App />);
+    await fireEvent(screen.getByLabelText('Case Sensitive Search:'), 'valueChange', false);
+    await waitFor(() => expect(mockStore.get('caseSensitiveSearch')).toBe('no'));
+    await fireEvent(screen.getByLabelText('Case Sensitive Search:'), 'valueChange', true);
+    await waitFor(() => expect(mockStore.get('caseSensitiveSearch')).toBe('yes'));
+  });
+
+  it('tick failure is logged and contained', async () => {
+    const screen = await render(<App />);
+    await waitFor(() => expect(mockedResume).toHaveBeenCalled());
+    const tick = mockedResume.mock.calls[0][0];
+    jest.spyOn(AsyncStorage, 'getMany').mockRejectedValueOnce(new Error('storage down'));
+    await act(async () => { await tick(); });
+    expect(consoleSpy).toHaveBeenCalledWith('[App] background check failed', expect.any(Error));
+    expect(screen.getByText('Start Checking')).toBeTruthy();
+  });
+
+  it('first check uses in-memory search text; start persists only url+taskSet (pins F-12 as-is)', async () => {
+    mockStore.set('searchText', 'Old text');
+    const screen = await render(<App />);
+    await fireEvent.changeText(screen.getByLabelText('URL input'), 'https://example.com/product');
+    await fireEvent.changeText(screen.getByLabelText('Search text input'), 'In Stock');
+    await fireEvent.press(screen.getByText('Start Checking'));
+    await waitFor(() => expect(screen.getByText('Stop Checking')).toBeTruthy());
+    await waitFor(() =>
+      expect(notifee.displayNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ body: 'In Stock was found on https://example.com/product' }),
+      ),
+    );
+    expect(mockStore.get('searchText')).toBe('Old text');
+  });
+
+  it('pins permission request count per start+immediate check (today: 2)', async () => {
+    const screen = await render(<App />);
+    await enterUrlAndSearch(screen);
+    await fireEvent.press(screen.getByText('Start Checking'));
+    await waitFor(() => expect(screen.getByText('Stop Checking')).toBeTruthy());
+    expect(mockedRequestPermission).toHaveBeenCalledTimes(2);
   });
 });

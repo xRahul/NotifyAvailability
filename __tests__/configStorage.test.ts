@@ -88,4 +88,16 @@ describe('configStorage', () => {
       caseSensitiveSearch: 'no',
     });
   });
+
+  it('hydrates unknown stored values verbatim (pins F-07 as-is)', async () => {
+    await AsyncStorage.setItem('taskSet', 'maybe');
+    await AsyncStorage.setItem('webPlatformType', 'toaster');
+    await AsyncStorage.setItem('caseSensitiveSearch', 'perhaps');
+    await AsyncStorage.setItem('searchAbsence', 'sometimes');
+    const cfg = await loadWatchConfig();
+    expect(cfg.taskSet).toBe('maybe');
+    expect(cfg.webPlatformType).toBe('toaster');
+    expect(cfg.caseSensitiveSearch).toBe('perhaps');
+    expect(cfg.searchAbsence).toBe('sometimes');
+  });
 });
