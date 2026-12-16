@@ -1,7 +1,7 @@
 import { USER_AGENT_DESKTOP, WEB_PLATFORM_DESKTOP } from '../constants';
 
 import { CheckOutcome, WatchConfig, WebPlatformType } from '../domain/watchConfig';
-import { escapeRegExp } from '../domain/escapeRegExp';
+import { isAlertState, matchesText, userAgentFor } from '../domain/checkDecision';
 
 import {
   ensureNotificationSetup,
@@ -23,7 +23,7 @@ export class HttpError extends Error {
 
 const defaultFetchText: FetchText = async (url, platform) => {
   const headers =
-    platform === WEB_PLATFORM_DESKTOP
+    userAgentFor(platform) !== undefined
       ? { 'User-Agent': USER_AGENT_DESKTOP }
       : undefined;
   const controller = new AbortController();
@@ -57,16 +57,15 @@ export async function runCheck(
     return { textFound: false, notified: false };
   }
 
-  const textFound =
-    cfg.caseSensitiveSearch === 'yes'
-      ? html.includes(cfg.searchText)
-      : new RegExp(escapeRegExp(cfg.searchText), 'i').test(html);
+  const textFound = matchesText(
+    html,
+    cfg.searchText,
+    cfg.caseSensitiveSearch === 'yes',
+  );
 
   await saveWatchConfig({ lastChecked: Date.now().toString() });
 
-  const shouldNotify =
-    (cfg.searchAbsence === 'no' && textFound) ||
-    (cfg.searchAbsence === 'yes' && !textFound);
+  const shouldNotify = isAlertState(textFound, cfg.searchAbsence === 'yes');
   if (!shouldNotify) {
     return { textFound, notified: false };
   }
