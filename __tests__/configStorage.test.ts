@@ -100,4 +100,15 @@ describe('configStorage', () => {
     expect(cfg.caseSensitiveSearch).toBe('perhaps');
     expect(cfg.searchAbsence).toBe('sometimes');
   });
+
+  it('writes every WatchConfig field under its own key', async () => {
+    const all = {
+      url: 'u', searchText: 's', taskSet: 'yes' as const,
+      webPlatformType: 'desktop' as const, lastChecked: '1',
+      caseSensitiveSearch: 'no' as const, searchAbsence: 'yes' as const,
+    };
+    await saveWatchConfig(all);
+    const keys = await AsyncStorage.getAllKeys();
+    expect([...keys].sort()).toEqual(Object.keys(all).sort());
+  });
 });

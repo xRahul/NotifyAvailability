@@ -24,7 +24,8 @@ import {
   startWatch,
   stopWatch,
 } from './services/watchScheduler';
-import { DEFAULT_CONFIG, WatchConfig, WebPlatformType } from './types';
+import { DEFAULT_CONFIG, WatchConfig, WebPlatformType, YesNo } from './types';
+import { boolToYesNo } from './domain/codec';
 import { formatRelativeTime } from './utils';
 import styles from './Styles';
 
@@ -79,8 +80,13 @@ function App(): React.JSX.Element {
     };
   }, [tick]);
 
-  const persist = (key: string, value: string): void => {
-    saveWatchConfig({ [key]: value } as Partial<WatchConfig>).catch(error =>
+  const persist = <K extends keyof WatchConfig>(
+    key: K,
+    value: WatchConfig[K],
+  ): void => {
+    const patch: Partial<WatchConfig> = {};
+    patch[key] = value;
+    saveWatchConfig(patch).catch(error =>
       console.error(`[App] failed to persist ${key}`, error),
     );
   };
@@ -188,7 +194,7 @@ function App(): React.JSX.Element {
             label="Case Sensitive Search:"
             value={config.caseSensitiveSearch === 'yes'}
             onValueChange={value => {
-              const valStr = value ? 'yes' : 'no';
+              const valStr: YesNo = boolToYesNo(value);
               setConfig(prev => ({ ...prev, caseSensitiveSearch: valStr }));
               persist('caseSensitiveSearch', valStr);
             }}
@@ -198,7 +204,7 @@ function App(): React.JSX.Element {
             label="Search Absence of Text:"
             value={config.searchAbsence === 'yes'}
             onValueChange={value => {
-              const valStr = value ? 'yes' : 'no';
+              const valStr: YesNo = boolToYesNo(value);
               setConfig(prev => ({ ...prev, searchAbsence: valStr }));
               persist('searchAbsence', valStr);
             }}

@@ -14,14 +14,14 @@ const CONFIG_KEYS = [
 
 export async function loadWatchConfig(): Promise<WatchConfig> {
   const values = await AsyncStorage.getMany([...CONFIG_KEYS]);
-  const updates: Partial<WatchConfig> = {};
+  const updates: Partial<Record<keyof WatchConfig, string>> = {};
   for (const key of CONFIG_KEYS) {
     const value = values[key];
     if (value !== null) {
-      (updates as Record<string, string>)[key] = value;
+      updates[key] = value;
     }
   }
-  return { ...DEFAULT_CONFIG, ...updates };
+  return { ...DEFAULT_CONFIG, ...updates } as WatchConfig;
 }
 
 export async function saveWatchConfig(

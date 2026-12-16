@@ -1,11 +1,12 @@
 import React, { forwardRef, memo } from 'react';
 import { TextInput } from 'react-native';
 import styles from '../Styles';
+import { WatchConfig } from '../types';
 
 interface SearchInputProps {
   searchText: string;
   setSearchText: (text: string) => void;
-  persist: (key: string, value: string) => void;
+  persist: <K extends keyof WatchConfig>(key: K, value: WatchConfig[K]) => void;
 }
 
 const SearchInput = memo(

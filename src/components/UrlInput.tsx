@@ -1,11 +1,12 @@
 import React from 'react';
 import { TextInput } from 'react-native';
 import styles from '../Styles';
+import { WatchConfig } from '../types';
 
 interface UrlInputProps {
   url: string;
   setUrl: (text: string) => void;
-  persist: (key: string, value: string) => void;
+  persist: <K extends keyof WatchConfig>(key: K, value: WatchConfig[K]) => void;
   onSubmitEditing: () => void;
 }
 
