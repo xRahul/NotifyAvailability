@@ -1,5 +1,7 @@
 export type YesNo = 'yes' | 'no';
 
+export type WatchResult = 'found' | 'absent' | 'error';
+
 export type WebPlatformType = 'mobile' | 'desktop' | 'tablet';
 
 export interface WatchConfig {
@@ -10,6 +12,10 @@ export interface WatchConfig {
   lastChecked: string;
   caseSensitiveSearch: YesNo;
   searchAbsence: YesNo;
+  lastResult: WatchResult | '';
+  lastError: string;
+  alerting: YesNo;
+  lastNotifiedAt: string;
 }
 
 export const DEFAULT_CONFIG: WatchConfig = {
@@ -20,9 +26,15 @@ export const DEFAULT_CONFIG: WatchConfig = {
   lastChecked: '0',
   caseSensitiveSearch: 'yes',
   searchAbsence: 'no',
+  lastResult: '',
+  lastError: '',
+  alerting: 'no',
+  lastNotifiedAt: '0',
 };
 
 export type CheckOutcome = {
-  textFound: boolean;
+  result: WatchResult | '';
+  alerting: boolean;
   notified: boolean;
+  error?: string;
 };

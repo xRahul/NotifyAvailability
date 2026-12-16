@@ -1,4 +1,4 @@
-import { isAlertState, matchesText, userAgentFor } from '../src/domain/checkDecision';
+import { decideAlert, formatCheckResult, isAlertState, matchesText, userAgentFor } from '../src/domain/checkDecision';
 import { USER_AGENT_DESKTOP } from '../src/constants';
 
 describe('checkDecision', () => {
@@ -24,5 +24,22 @@ describe('checkDecision', () => {
     expect(userAgentFor('desktop')).toBe(USER_AGENT_DESKTOP);
     expect(userAgentFor('mobile')).toBeUndefined();
     expect(userAgentFor('tablet')).toBeUndefined();
+  });
+});
+
+describe('decideAlert and formatCheckResult', () => {
+  it('decides transitions and cooldown', () => {
+    expect(decideAlert({ alerting: false, lastNotifiedAt: 0 }, true, 1000)).toEqual({ alerting: true, notify: true, lastNotifiedAt: 1000 });
+    expect(decideAlert({ alerting: true, lastNotifiedAt: 1000 }, true, 60_000)).toEqual({ alerting: true, notify: false, lastNotifiedAt: 1000 });
+    expect(decideAlert({ alerting: true, lastNotifiedAt: 1000 }, true, 3_601_000)).toEqual({ alerting: true, notify: true, lastNotifiedAt: 3_601_000 });
+    expect(decideAlert({ alerting: true, lastNotifiedAt: 1000 }, false, 5000)).toEqual({ alerting: false, notify: false, lastNotifiedAt: 1000 });
+  });
+
+  it('formats check results', () => {
+    expect(formatCheckResult('found', '')).toBe('Found');
+    expect(formatCheckResult('absent', '')).toBe('Not found');
+    expect(formatCheckResult('error', 'HTTP 403')).toBe('Check failed (HTTP 403)');
+    expect(formatCheckResult('error', '')).toBe('Check failed (unknown error)');
+    expect(formatCheckResult('', '')).toBe('Not checked yet');
   });
 });

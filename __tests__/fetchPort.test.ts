@@ -23,8 +23,9 @@ const cfg: WatchConfig = {
 it('uses injected fetchText port without touching global fetch', async () => {
   const originalFetch = globalThis.fetch;
   const fake = jest.fn().mockResolvedValue('<html>In Stock</html>');
-  await expect(runCheck(cfg, fake)).resolves.toEqual({
-    textFound: true,
+  await expect(runCheck(cfg, 1000, fake)).resolves.toEqual({
+    result: 'found',
+    alerting: true,
     notified: true,
   });
   expect(fake).toHaveBeenCalledWith('https://example.com/product', 'mobile');

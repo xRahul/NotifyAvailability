@@ -153,6 +153,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     textAlign: 'center',
   },
+  resultText: {
+    fontSize: 13,
+    color: '#94a3b8',
+    marginBottom: 4,
+    textAlign: 'center',
+  },
   errorContainer: {
     backgroundColor: '#450a0a',
     borderColor: '#991b1b',

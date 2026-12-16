@@ -478,6 +478,21 @@ exports[`App renders the configuration screen deterministically 1`] = `
         >
           Last Checked: Never
         </Text>
+        <Text
+          style={
+            [
+              {
+                "color": "#94a3b8",
+                "fontSize": 13,
+                "marginBottom": 4,
+                "textAlign": "center",
+              },
+              false,
+            ]
+          }
+        >
+          Last Result: Not checked yet
+        </Text>
       </View>
       <View
         style={

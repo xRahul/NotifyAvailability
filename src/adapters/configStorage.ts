@@ -10,6 +10,10 @@ const CONFIG_KEYS = [
   'lastChecked',
   'caseSensitiveSearch',
   'searchAbsence',
+  'lastResult',
+  'lastError',
+  'alerting',
+  'lastNotifiedAt',
 ] as const;
 
 export async function loadWatchConfig(): Promise<WatchConfig> {

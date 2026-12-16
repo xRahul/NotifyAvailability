@@ -10,6 +10,10 @@ describe('types', () => {
       lastChecked: '0',
       caseSensitiveSearch: 'yes',
       searchAbsence: 'no',
+      lastResult: '',
+      lastError: '',
+      alerting: 'no',
+      lastNotifiedAt: '0',
     });
   });
 });

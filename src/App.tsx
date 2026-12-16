@@ -18,6 +18,8 @@ import PlatformPicker from './components/PlatformPicker';
 import { WEB_PLATFORM_DESKTOP, USER_AGENT_DESKTOP } from './constants';
 import { boolToYesNo } from './domain/codec';
 import { WebPlatformType, YesNo } from './domain/watchConfig';
+import { formatCheckResult } from './domain/checkDecision';
+import { isSameOriginTarget } from './domain/urlPolicy';
 import { formatRelativeTime } from './domain/relativeTime';
 import { useWatchConfig } from './hooks/useWatchConfig';
 import styles from './Styles';
@@ -143,6 +145,17 @@ function App(): React.JSX.Element {
           <Text style={styles.lastCheckedText}>
             {`Last Checked: ${formatRelativeTime(config.lastChecked)}`}
           </Text>
+          <Text
+            style={[
+              styles.resultText,
+              config.lastResult === 'error' && styles.errorText,
+            ]}
+          >
+            {`Last Result: ${formatCheckResult(
+              config.lastResult,
+              config.lastError,
+            )}`}
+          </Text>
         </View>
 
         {formError !== null && (
@@ -185,8 +198,16 @@ function App(): React.JSX.Element {
               ref={webViewRef}
               style={styles.webview}
               source={{ uri: config.url }}
-              dataDetectorTypes={['all']}
-              scalesPageToFit={false}
+              originWhitelist={['https://*']}
+              onShouldStartLoadWithRequest={({ url }) =>
+                isSameOriginTarget(url, config.url)
+              }
+              setSupportMultipleWindows={false}
+              allowFileAccess={false}
+              allowFileAccessFromFileURLs={false}
+              allowUniversalAccessFromFileURLs={false}
+              mixedContentMode="never"
+              javaScriptEnabled
               userAgent={
                 config.webPlatformType === WEB_PLATFORM_DESKTOP
                   ? USER_AGENT_DESKTOP

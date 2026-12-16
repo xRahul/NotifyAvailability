@@ -4,18 +4,19 @@ import { resumeWatchIfNeeded, startWatch, stopWatch } from '../adapters/backgrou
 import { loadWatchConfig, saveWatchConfig } from '../adapters/configStorage';
 import { ensureNotificationSetup } from '../adapters/notifications';
 import { runCheck } from '../application/runCheck';
-import { WatchConfig } from '../domain/watchConfig';
+import { DEFAULT_CONFIG, WatchConfig } from '../domain/watchConfig';
 
-const URL_PATTERN = /^https?:\/\//i;
-const URL_ERROR = 'URL must start with http:// or https://';
+const URL_PATTERN = /^https:\/\//i;
+const URL_ERROR = 'URL must start with https://';
+const SEARCH_ERROR = 'Search string cannot be empty';
 
 async function performCheck(
   cfg: WatchConfig,
-  onChecked: (lastChecked: string) => void,
+  onStored: (stored: WatchConfig) => void,
 ): Promise<void> {
   await runCheck(cfg);
   const stored = await loadWatchConfig();
-  onChecked(stored.lastChecked);
+  onStored(stored);
 }
 
 export interface WatchConfigApi {
@@ -29,15 +30,7 @@ export interface WatchConfigApi {
 }
 
 export function useWatchConfig(): WatchConfigApi {
-  const [config, setConfig] = useState<WatchConfig>({
-    url: '',
-    searchText: '',
-    taskSet: 'no',
-    webPlatformType: 'mobile',
-    lastChecked: '0',
-    caseSensitiveSearch: 'yes',
-    searchAbsence: 'no',
-  });
+  const [config, setConfig] = useState<WatchConfig>(DEFAULT_CONFIG);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -48,8 +41,14 @@ export function useWatchConfig(): WatchConfigApi {
   const tick = useCallback(async (): Promise<void> => {
     try {
       const cfg = await loadWatchConfig();
-      await performCheck(cfg, lastChecked =>
-        setConfig(prev => ({ ...prev, lastChecked })),
+      await performCheck(cfg, stored =>
+        setConfig(prev => ({
+          ...prev,
+          lastChecked: stored.lastChecked,
+          lastResult: stored.lastResult,
+          lastError: stored.lastError,
+          alerting: stored.alerting,
+        })),
       );
     } catch (error) {
       console.error('[App] background check failed', error);
@@ -93,18 +92,33 @@ export function useWatchConfig(): WatchConfigApi {
       setFormError(URL_ERROR);
       return;
     }
+    if (!config.searchText.trim()) {
+      setFormError(SEARCH_ERROR);
+      return;
+    }
     setFormError(null);
     setLoading(true);
     try {
       if (!(await ensureNotificationSetup())) {
         return;
       }
-      setConfig(prev => ({ ...prev, url: trimmedUrl, taskSet: 'yes' }));
+      const nextConfig: WatchConfig = {
+        ...config,
+        url: trimmedUrl,
+        taskSet: 'yes',
+      };
+      setConfig(nextConfig);
       try {
-        await saveWatchConfig({ url: trimmedUrl, taskSet: 'yes' });
+        await saveWatchConfig(nextConfig);
         await startWatch(tick);
-        await performCheck({ ...config, url: trimmedUrl }, lastChecked =>
-          setConfig(prev => ({ ...prev, lastChecked })),
+        await performCheck(nextConfig, stored =>
+          setConfig(prev => ({
+            ...prev,
+            lastChecked: stored.lastChecked,
+            lastResult: stored.lastResult,
+            lastError: stored.lastError,
+            alerting: stored.alerting,
+          })),
         );
       } catch (error) {
         console.error('[App] watch start failed', error);

@@ -83,8 +83,14 @@ describe('notificationService', () => {
 
       expect(mocked.displayNotification).toHaveBeenCalledTimes(1);
       expect(mocked.displayNotification).toHaveBeenCalledWith({
-        body: 'In Stock was found on https://example.com',
-        android: { channelId: 'availability' },
+        id: 'availability',
+        body: 'In Stock was found',
+        android: {
+          channelId: 'availability',
+          smallIcon: 'ic_stat_availability',
+          pressAction: { id: 'default' },
+          subText: 'example.com',
+        },
       });
     });
 
@@ -98,9 +104,17 @@ describe('notificationService', () => {
       );
 
       expect(mocked.displayNotification).toHaveBeenCalledWith({
-        body: 'In Stock was not found on https://example.com/page',
-        android: { channelId: 'availability' },
+        id: 'availability',
+        body: 'In Stock was not found',
+        android: {
+          channelId: 'availability',
+          smallIcon: 'ic_stat_availability',
+          pressAction: { id: 'default' },
+          subText: 'example.com',
+        },
       });
+      const args = mocked.displayNotification.mock.calls[0][0];
+      expect(args.body).not.toContain('https://');
     });
   });
 

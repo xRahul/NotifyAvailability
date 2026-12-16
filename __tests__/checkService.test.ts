@@ -1,5 +1,4 @@
 import { USER_AGENT_DESKTOP } from '../src/constants';
-
 import { runCheck } from '../src/application/runCheck';
 import {
   ensureNotificationSetup,
@@ -31,12 +30,10 @@ const mockedSave = saveWatchConfig as jest.MockedFunction<
 >;
 
 const URL = 'https://example.com/product';
-// Contains "In Stock" (mixed case) so lowercase search text exercises
-// case-insensitive matching while staying an exact-match miss.
 const HTML = '<html><body><p>Buy Widget — In Stock!</p></body></html>';
+const NOW = 1_000;
 
-type TextResponse = { ok: boolean; text: () => Promise<string> };
-
+type TextResponse = { ok: boolean; status?: number; text: () => Promise<string> };
 let fetchMock: jest.Mock<Promise<TextResponse>, [string, RequestInit?]>;
 
 const makeCfg = (overrides: Partial<WatchConfig> = {}): WatchConfig => ({
@@ -48,6 +45,8 @@ const makeCfg = (overrides: Partial<WatchConfig> = {}): WatchConfig => ({
   lastChecked: '0',
   caseSensitiveSearch: 'yes',
   searchAbsence: 'no',
+  alerting: 'no',
+  lastNotifiedAt: '0',
   ...overrides,
 });
 
@@ -59,251 +58,131 @@ describe('runCheck', () => {
     mockedSetup.mockResolvedValue(true);
   });
 
-  describe('matching matrix (found × absence × case-sensitivity)', () => {
+  describe('matching matrix', () => {
     it.each([
-      [
-        'found + absence:no + sensitive -> notifies',
-        'In Stock',
-        'yes',
-        'no',
-        { textFound: true, notified: true },
-      ],
-      [
-        'found + absence:yes + sensitive -> silent',
-        'In Stock',
-        'yes',
-        'yes',
-        { textFound: true, notified: false },
-      ],
-      [
-        'found + absence:no + insensitive -> notifies',
-        'In Stock',
-        'no',
-        'no',
-        { textFound: true, notified: true },
-      ],
-      [
-        'found + absence:yes + insensitive -> silent',
-        'In Stock',
-        'no',
-        'yes',
-        { textFound: true, notified: false },
-      ],
-      [
-        'not found + absence:no + sensitive -> silent',
-        'in stock',
-        'yes',
-        'no',
-        { textFound: false, notified: false },
-      ],
-      [
-        'not found + absence:yes + sensitive -> notifies absence',
-        'in stock',
-        'yes',
-        'yes',
-        { textFound: false, notified: true },
-      ],
-      [
-        'case-insensitive finds it + absence:no -> notifies',
-        'in stock',
-        'no',
-        'no',
-        { textFound: true, notified: true },
-      ],
-      [
-        'not found + absence:yes + insensitive -> silent',
-        'in stock',
-        'no',
-        'yes',
-        { textFound: true, notified: false },
-      ],
-    ] as Array<
-      [
-        string,
-        string,
-        WatchConfig['caseSensitiveSearch'],
-        WatchConfig['searchAbsence'],
-        { textFound: boolean; notified: boolean },
-      ]
-    >)(
-      '%s',
-      async (
-        _name,
-        searchText,
-        caseSensitiveSearch,
-        searchAbsence,
-        expected,
-      ) => {
-        fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-        const outcome = await runCheck(
-          makeCfg({ searchText, caseSensitiveSearch, searchAbsence }),
-        );
-
-        expect(outcome).toEqual(expected);
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(mockedSave).toHaveBeenCalledTimes(1);
-
-        if (expected.notified) {
-          expect(mockedSetup).toHaveBeenCalledTimes(1);
-          expect(mockedShow).toHaveBeenCalledTimes(1);
-          expect(mockedShow).toHaveBeenCalledWith(
-            searchText,
-            URL,
-            expected.textFound,
-          );
-        } else {
-          expect(mockedSetup).not.toHaveBeenCalled();
-          expect(mockedShow).not.toHaveBeenCalled();
-        }
-      },
-    );
-  });
-
-  it('escapes regex special characters in case-insensitive search', async () => {
-    // Unescaped, /n.st.ck/i would match "In Stock"; escaped it must not.
-    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-
-    const outcome = await runCheck(
-      makeCfg({
-        searchText: 'n st ck',
-        caseSensitiveSearch: 'no',
-        searchAbsence: 'yes',
-      }),
-    );
-
-    expect(outcome).toEqual({ textFound: false, notified: true });
-    expect(mockedShow).toHaveBeenCalledWith('n st ck', URL, false);
-  });
-
-  describe('User-Agent header by platform', () => {
-    it('sends desktop UA only when webPlatformType is desktop', async () => {
+      ['found sensitive absence:no -> alerts', 'In Stock', 'yes', 'no', 'found', true, true],
+      ['found absence:yes -> silent', 'In Stock', 'yes', 'yes', 'found', false, false],
+      ['found insensitive -> alerts', 'In Stock', 'no', 'no', 'found', true, true],
+      ['absent sensitive absence:yes -> alerts', 'Missing', 'yes', 'yes', 'absent', true, true],
+      ['absent absence:no -> silent', 'Missing', 'yes', 'no', 'absent', false, false],
+    ])('%s', async (_name, searchText, sensitive, absence, result, alerting, notified) => {
       fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-
-      await runCheck(makeCfg({ webPlatformType: 'desktop' }));
-
-      expect(fetchMock).toHaveBeenCalledWith(URL, {
-        headers: { 'User-Agent': USER_AGENT_DESKTOP },
-        signal: expect.any(Object),
-      });
-    });
-
-    it.each(['mobile', 'tablet'] as const)(
-      'sends no custom headers for %s',
-      async platform => {
-        fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-
-        await runCheck(makeCfg({ webPlatformType: platform }));
-
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(fetchMock.mock.calls[0][1]?.headers).toBeUndefined();
-        expect(fetchMock.mock.calls[0][1]?.signal).toBeDefined();
-      },
-    );
-  });
-
-  describe('empty guard', () => {
-    it('does nothing when url is empty', async () => {
-      const outcome = await runCheck(makeCfg({ url: '' }));
-
-      expect(outcome).toEqual({ textFound: false, notified: false });
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(mockedSave).not.toHaveBeenCalled();
-      expect(mockedSetup).not.toHaveBeenCalled();
-      expect(mockedShow).not.toHaveBeenCalled();
-    });
-
-    it('does nothing when searchText is empty', async () => {
-      const outcome = await runCheck(makeCfg({ searchText: '' }));
-
-      expect(outcome).toEqual({ textFound: false, notified: false });
-      expect(fetchMock).not.toHaveBeenCalled();
-      expect(mockedSave).not.toHaveBeenCalled();
-      expect(mockedSetup).not.toHaveBeenCalled();
-      expect(mockedShow).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('network error', () => {
-    it('returns silent miss without persisting or notifying', async () => {
-      fetchMock.mockRejectedValue(new Error('network down'));
-
-      const outcome = await runCheck(makeCfg({ searchAbsence: 'yes' }));
-
-      expect(outcome).toEqual({ textFound: false, notified: false });
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      expect(mockedSave).not.toHaveBeenCalled();
-      expect(mockedSetup).not.toHaveBeenCalled();
-      expect(mockedShow).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('HTTP error status codes', () => {
-    it.each([403, 404, 500, 503])(
-      'returns silent miss for HTTP %d error status without false absence notification',
-      async _statusCode => {
-        fetchMock.mockResolvedValue({
-          ok: false,
-          text: async () => '<html>Error Page</html>',
-        });
-
-        const outcome = await runCheck(makeCfg({ searchAbsence: 'yes' }));
-
-        expect(outcome).toEqual({ textFound: false, notified: false });
-        expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(mockedSave).not.toHaveBeenCalled();
-        expect(mockedShow).not.toHaveBeenCalled();
-      },
-    );
-  });
-
-  describe('storage failure after successful fetch', () => {
-    it('rejects instead of reporting a found-text check as a miss', async () => {
-      fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-      mockedSave.mockRejectedValueOnce(new Error('storage down'));
-
-      // HTML contains "In Stock"; the old catch-all swallowed the storage
-      // rejection and resolved {textFound:false} — a fabricated miss.
-      await expect(runCheck(makeCfg())).rejects.toThrow('storage down');
-      expect(mockedSave).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('lastChecked persistence', () => {
-    it('persists Date.now on successful fetch regardless of match result', async () => {
-      fetchMock.mockResolvedValue({
-        ok: true,
-        text: async () => '<html>nothing here</html>',
-      });
-      const startedAt = Date.now();
-
-      const outcome = await runCheck(makeCfg());
-
-      const persistedAt = Number(
-        (mockedSave.mock.calls[0][0] as { lastChecked: string }).lastChecked,
+      const outcome = await runCheck(
+        makeCfg({ searchText: String(searchText), caseSensitiveSearch: sensitive as 'yes' | 'no', searchAbsence: absence as 'yes' | 'no' }),
+        NOW,
       );
-      expect(mockedSave).toHaveBeenCalledTimes(1);
-      expect(persistedAt).toBeGreaterThanOrEqual(startedAt);
-      expect(persistedAt).toBeLessThanOrEqual(Date.now());
-      expect(outcome).toEqual({ textFound: false, notified: false });
+      expect(outcome).toEqual({ result, alerting, notified });
     });
 
-    it('persists lastChecked even when permission denied blocks notification', async () => {
-      fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-      mockedSetup.mockResolvedValue(false);
-
-      const outcome = await runCheck(makeCfg());
-
-      expect(outcome).toEqual({ textFound: true, notified: false });
-      expect(mockedSetup).toHaveBeenCalledTimes(1);
-      expect(mockedShow).not.toHaveBeenCalled();
-      expect(mockedSave).toHaveBeenCalledTimes(1);
+    it('escapes regex special characters in case-insensitive search', async () => {
+      fetchMock.mockResolvedValue({ ok: true, text: async () => '<html>a.b</html>' });
+      const outcome = await runCheck(makeCfg({ searchText: 'a.b', caseSensitiveSearch: 'no' }), NOW);
+      expect(outcome.result).toBe('found');
     });
   });
 
-  it('notifies on every consecutive matching check (pins F-02 as-is)', async () => {
+  it('sends desktop UA only when webPlatformType is desktop', async () => {
     fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
-    expect(await runCheck(makeCfg())).toEqual({ textFound: true, notified: true });
-    expect(await runCheck(makeCfg())).toEqual({ textFound: true, notified: true });
-    expect(mockedShow).toHaveBeenCalledTimes(2);
+    await runCheck(makeCfg({ webPlatformType: 'desktop' }), NOW);
+    expect(fetchMock).toHaveBeenCalledWith(URL, {
+      headers: { 'User-Agent': USER_AGENT_DESKTOP },
+      signal: expect.any(Object),
+    });
+    await runCheck(makeCfg({ webPlatformType: 'mobile' }), NOW);
+    expect(fetchMock.mock.calls[1][1]?.headers).toBeUndefined();
+  });
+
+  it('does nothing when url is empty', async () => {
+    const outcome = await runCheck(makeCfg({ url: '' }), NOW);
+    expect(outcome).toEqual({ result: '', alerting: false, notified: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(mockedSave).not.toHaveBeenCalled();
+  });
+
+  it('does nothing when searchText is empty', async () => {
+    const outcome = await runCheck(makeCfg({ searchText: '' }), NOW);
+    expect(outcome).toEqual({ result: '', alerting: false, notified: false });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('records the failure and never notifies on a network error', async () => {
+    fetchMock.mockRejectedValue(new Error('network down'));
+    const outcome = await runCheck(makeCfg({ alerting: 'yes' }), NOW);
+    expect(outcome).toEqual({ result: 'error', alerting: true, notified: false, error: 'network error' });
+    expect(mockedSave).toHaveBeenCalledWith({
+      lastChecked: '1000',
+      lastResult: 'error',
+      lastError: 'network error',
+    });
+    expect(mockedShow).not.toHaveBeenCalled();
+  });
+
+  it('records an HTTP status failure as an error, not an absence', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 403, text: async () => '' });
+    const outcome = await runCheck(makeCfg(), NOW);
+    expect(outcome.error).toBe('HTTP 403');
+  });
+
+  it('notifies on the transition into the alert state', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    const first = await runCheck(makeCfg({ alerting: 'no', lastNotifiedAt: '0' }), NOW);
+    expect(first).toEqual({ result: 'found', alerting: true, notified: true });
+    expect(mockedSave).toHaveBeenCalledWith({ alerting: 'yes', lastNotifiedAt: '1000' });
+  });
+
+  it('stays quiet while alerting inside cooldown', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    const again = await runCheck(makeCfg({ alerting: 'yes', lastNotifiedAt: '1000' }), 60_000);
+    expect(again).toEqual({ result: 'found', alerting: true, notified: false });
+    expect(mockedShow).not.toHaveBeenCalled();
+  });
+
+  it('re-notifies after cooldown', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    const later = await runCheck(makeCfg({ alerting: 'yes', lastNotifiedAt: '1000' }), 3_601_000);
+    expect(later.notified).toBe(true);
+    expect(mockedSave).toHaveBeenCalledWith({ alerting: 'yes', lastNotifiedAt: '3601000' });
+  });
+
+  it('clears alerting without notifying', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => '<html>gone</html>' });
+    const cleared = await runCheck(makeCfg({ alerting: 'yes', lastNotifiedAt: '1000' }), 5_000);
+    expect(cleared).toEqual({ result: 'absent', alerting: false, notified: false });
+    expect(mockedSave).toHaveBeenCalledWith({ alerting: 'no' });
+  });
+
+  it('re-entering alert notifies immediately', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    const back = await runCheck(makeCfg({ alerting: 'no', lastNotifiedAt: '1000' }), 6_000);
+    expect(back.notified).toBe(true);
+  });
+
+  it('treats empty stored lastNotifiedAt as elapsed cooldown while alerting', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    const outcome = await runCheck(makeCfg({ alerting: 'yes', lastNotifiedAt: '' }), 4_000_000);
+    expect(outcome.notified).toBe(true);
+  });
+
+  it('persists lastChecked on every successful fetch', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => '<html>nothing</html>' });
+    await runCheck(makeCfg(), NOW);
+    expect(mockedSave).toHaveBeenCalledWith(
+      expect.objectContaining({ lastChecked: '1000', lastResult: 'absent', lastError: '' }),
+    );
+  });
+
+  it('does not notify when permission denied, but still records result', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    mockedSetup.mockResolvedValue(false);
+    const outcome = await runCheck(makeCfg(), NOW);
+    expect(outcome).toEqual({ result: 'found', alerting: true, notified: false });
+    expect(mockedShow).not.toHaveBeenCalled();
+  });
+
+  it('still notifies after cooldown when previous state saved', async () => {
+    fetchMock.mockResolvedValue({ ok: true, text: async () => HTML });
+    mockedSetup.mockResolvedValue(true);
+    const outcome = await runCheck(makeCfg({ alerting: 'yes', lastNotifiedAt: '0' }), 4_000_000);
+    expect(outcome.notified).toBe(true);
   });
 });

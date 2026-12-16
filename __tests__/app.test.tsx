@@ -184,7 +184,7 @@ describe('App', () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText('URL must start with http:// or https://'),
+        screen.getByText('URL must start with https://'),
       ).toBeTruthy(),
     );
     expect(mockedStartWatch).not.toHaveBeenCalled();
@@ -297,15 +297,24 @@ describe('App', () => {
     expect(mockStore.get('taskSet')).toBe('no');
   });
 
-  it('passes dataDetectorTypes as an array for native codegen compatibility', async () => {
+  it('applies WebView hardening props', async () => {
     mockStore.set('url', 'https://example.com/product');
     mockStore.set('taskSet', 'yes');
 
     await render(<App />);
     await waitFor(() => expect(mockWebViewProps.length).toBeGreaterThan(0));
 
-    expect(Array.isArray(mockWebViewProps[0].dataDetectorTypes)).toBe(true);
-    expect(mockWebViewProps[0].dataDetectorTypes).toEqual(['all']);
+    const props = mockWebViewProps[0];
+    expect(props.originWhitelist).toEqual(['https://*']);
+    expect(props.setSupportMultipleWindows).toBe(false);
+    expect(props.allowFileAccess).toBe(false);
+    expect(props.allowFileAccessFromFileURLs).toBe(false);
+    expect(props.allowUniversalAccessFromFileURLs).toBe(false);
+    expect(props.mixedContentMode).toBe('never');
+    expect(props.javaScriptEnabled).toBe(true);
+    expect(props.dataDetectorTypes).toBeUndefined();
+    expect(props.scalesPageToFit).toBeUndefined();
+    expect(typeof props.onShouldStartLoadWithRequest).toBe('function');
   });
 
   it('desktop picker change reloads WebView and persists platform', async () => {
@@ -345,7 +354,7 @@ describe('App', () => {
     expect(screen.getByText('Start Checking')).toBeTruthy();
   });
 
-  it('first check uses in-memory search text; start persists only url+taskSet (pins F-12 as-is)', async () => {
+  it('start persists the whole config; first check uses in-memory values (E3.3)', async () => {
     mockStore.set('searchText', 'Old text');
     const screen = await render(<App />);
     await fireEvent.changeText(screen.getByLabelText('URL input'), 'https://example.com/product');
@@ -354,13 +363,28 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByText('Stop Checking')).toBeTruthy());
     await waitFor(() =>
       expect(notifee.displayNotification).toHaveBeenCalledWith(
-        expect.objectContaining({ body: 'In Stock was found on https://example.com/product' }),
+        expect.objectContaining({ body: 'In Stock was found' }),
       ),
     );
-    expect(mockStore.get('searchText')).toBe('Old text');
+    expect(mockStore.get('searchText')).toBe('In Stock');
   });
 
-  it('pins permission request count per start+immediate check (today: 2)', async () => {
+  it('rejects http URLs and empty keyword; renders live network failure', async () => {
+    const screen = await render(<App />);
+    await enterUrlAndSearch(screen, 'http://example.com/product');
+    await fireEvent.press(screen.getByText('Start Checking'));
+    await waitFor(() => expect(screen.getByText('URL must start with https://')).toBeTruthy());
+    await fireEvent.changeText(screen.getByLabelText('URL input'), 'https://example.com/product');
+    await fireEvent.changeText(screen.getByLabelText('Search text input'), '   ');
+    await fireEvent.press(screen.getByText('Start Checking'));
+    await waitFor(() => expect(screen.getByText('Search string cannot be empty')).toBeTruthy());
+    await fireEvent.changeText(screen.getByLabelText('Search text input'), 'In Stock');
+    fetchMock.mockRejectedValueOnce(new Error('network down'));
+    await fireEvent.press(screen.getByText('Start Checking'));
+    await waitFor(() => expect(screen.getByText('Last Result: Check failed (network error)')).toBeTruthy());
+  });
+
+  it('pins permission request count per start+immediate check (still 2)', async () => {
     const screen = await render(<App />);
     await enterUrlAndSearch(screen);
     await fireEvent.press(screen.getByText('Start Checking'));

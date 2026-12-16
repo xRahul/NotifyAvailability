@@ -2,6 +2,7 @@ import notifee, {
   AndroidImportance,
   AuthorizationStatus,
 } from 'react-native-notify-kit';
+import { hostnameOf } from '../domain/hostname';
 
 export const AVAILABILITY_CHANNEL_ID = 'availability';
 
@@ -25,7 +26,13 @@ export async function showAvailabilityNotification(
   found: boolean,
 ): Promise<void> {
   await notifee.displayNotification({
-    body: `${searchText} was ${found ? 'found' : 'not found'} on ${url}`,
-    android: { channelId: AVAILABILITY_CHANNEL_ID },
+    id: 'availability',
+    body: `${searchText} was ${found ? 'found' : 'not found'}`,
+    android: {
+      channelId: AVAILABILITY_CHANNEL_ID,
+      smallIcon: 'ic_stat_availability',
+      pressAction: { id: 'default' },
+      subText: hostnameOf(url),
+    } as unknown as Parameters<typeof notifee.displayNotification>[0]['android'],
   });
 }

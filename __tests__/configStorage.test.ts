@@ -111,4 +111,34 @@ describe('configStorage', () => {
     const keys = await AsyncStorage.getAllKeys();
     expect([...keys].sort()).toEqual(Object.keys(all).sort());
   });
+
+  it('defaults check state on a fresh install', async () => {
+    const cfg = await loadWatchConfig();
+    expect(cfg.lastResult).toBe('');
+    expect(cfg.lastError).toBe('');
+    expect(cfg.alerting).toBe('no');
+    expect(cfg.lastNotifiedAt).toBe('0');
+  });
+
+  it('hydrates stored lastResult/lastNotifiedAt verbatim', async () => {
+    await AsyncStorage.setItem('lastResult', 'bogus');
+    await AsyncStorage.setItem('lastNotifiedAt', '');
+    const cfg = await loadWatchConfig();
+    expect(cfg.lastResult).toBe('bogus');
+    expect(cfg.lastNotifiedAt).toBe('');
+  });
+
+  it('round-trips the four check-state keys', async () => {
+    await saveWatchConfig({
+      lastResult: 'error',
+      lastError: 'HTTP 403',
+      alerting: 'yes',
+      lastNotifiedAt: '1760000000000',
+    });
+    const cfg = await loadWatchConfig();
+    expect(cfg.lastResult).toBe('error');
+    expect(cfg.lastError).toBe('HTTP 403');
+    expect(cfg.alerting).toBe('yes');
+    expect(cfg.lastNotifiedAt).toBe('1760000000000');
+  });
 });
