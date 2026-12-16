@@ -1,4 +1,4 @@
-import { USER_AGENT_DESKTOP, WEB_PLATFORM_DESKTOP } from '../constants';
+import { USER_AGENT_DESKTOP } from '../constants';
 
 import { CheckOutcome, WatchConfig, WebPlatformType } from '../domain/watchConfig';
 import { isAlertState, matchesText, userAgentFor } from '../domain/checkDecision';
