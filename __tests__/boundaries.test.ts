@@ -1,3 +1,4 @@
+declare const __dirname: string;
 const fs = require('fs');
 const path = require('path');
 
@@ -22,3 +23,5 @@ test('domain layer imports no native or IO modules', () => {
     }
   }
 });
+
+export {};
