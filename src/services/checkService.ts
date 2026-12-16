@@ -1,6 +1,6 @@
 import { USER_AGENT_DESKTOP, WEB_PLATFORM_DESKTOP } from '../constants';
 
-import { CheckOutcome, WatchConfig } from '../types';
+import { CheckOutcome, WatchConfig, WebPlatformType } from '../types';
 import { escapeRegExp } from '../utils';
 
 import {
@@ -9,31 +9,50 @@ import {
 } from './notificationService';
 import { saveWatchConfig } from '../storage/configStorage';
 
-export async function runCheck(cfg: WatchConfig): Promise<CheckOutcome> {
+export type FetchText = (
+  url: string,
+  platform: WebPlatformType,
+) => Promise<string>;
+
+export class HttpError extends Error {
+  constructor(public readonly status: number) {
+    super('HTTP ' + status);
+    this.name = 'HttpError';
+  }
+}
+
+const defaultFetchText: FetchText = async (url, platform) => {
+  const headers =
+    platform === WEB_PLATFORM_DESKTOP
+      ? { 'User-Agent': USER_AGENT_DESKTOP }
+      : undefined;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(url, {
+      headers,
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new HttpError(response.status);
+    }
+    return await response.text();
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
+export async function runCheck(
+  cfg: WatchConfig,
+  fetchText: FetchText = defaultFetchText,
+): Promise<CheckOutcome> {
   if (!cfg.url || !cfg.searchText) {
     return { textFound: false, notified: false };
   }
 
   let html: string;
   try {
-    const headers =
-      cfg.webPlatformType === WEB_PLATFORM_DESKTOP
-        ? { 'User-Agent': USER_AGENT_DESKTOP }
-        : undefined;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
-    try {
-      const response = await fetch(cfg.url, {
-        headers,
-        signal: controller.signal,
-      });
-      if (!response.ok) {
-        return { textFound: false, notified: false };
-      }
-      html = await response.text();
-    } finally {
-      clearTimeout(timeoutId);
-    }
+    html = await fetchText(cfg.url, cfg.webPlatformType);
   } catch {
     return { textFound: false, notified: false };
   }
