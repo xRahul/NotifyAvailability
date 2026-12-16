@@ -2,10 +2,10 @@ import BackgroundFetch, {
   type HeadlessEvent,
 } from 'react-native-background-fetch';
 
-import { loadWatchConfig } from '../storage/configStorage';
+import { loadWatchConfig } from './configStorage';
 import { WatchConfig } from '../domain/watchConfig';
 
-import { runCheck } from './checkService';
+import { runCheck } from '../application/runCheck';
 
 const MINIMUM_FETCH_INTERVAL_MINUTES = 15;
 

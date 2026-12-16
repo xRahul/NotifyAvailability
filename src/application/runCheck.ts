@@ -6,8 +6,8 @@ import { escapeRegExp } from '../domain/escapeRegExp';
 import {
   ensureNotificationSetup,
   showAvailabilityNotification,
-} from './notificationService';
-import { saveWatchConfig } from '../storage/configStorage';
+} from '../adapters/notifications';
+import { saveWatchConfig } from '../adapters/configStorage';
 
 export type FetchText = (
   url: string,

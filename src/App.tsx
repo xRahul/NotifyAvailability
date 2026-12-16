@@ -16,14 +16,14 @@ import SearchInput from './components/SearchInput';
 import SettingsSwitch from './components/SettingsSwitch';
 import PlatformPicker from './components/PlatformPicker';
 import { WEB_PLATFORM_DESKTOP, USER_AGENT_DESKTOP } from './constants';
-import { loadWatchConfig, saveWatchConfig } from './storage/configStorage';
-import { ensureNotificationSetup } from './services/notificationService';
-import { runCheck } from './services/checkService';
+import { loadWatchConfig, saveWatchConfig } from './adapters/configStorage';
+import { ensureNotificationSetup } from './adapters/notifications';
+import { runCheck } from './application/runCheck';
 import {
   resumeWatchIfNeeded,
   startWatch,
   stopWatch,
-} from './services/watchScheduler';
+} from './adapters/backgroundFetch';
 import { DEFAULT_CONFIG, WatchConfig, WebPlatformType, YesNo } from './domain/watchConfig';
 import { boolToYesNo } from './domain/codec';
 import { formatRelativeTime } from './domain/relativeTime';

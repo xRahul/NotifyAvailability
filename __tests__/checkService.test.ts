@@ -1,21 +1,21 @@
 import { USER_AGENT_DESKTOP } from '../src/constants';
 
-import { runCheck } from '../src/services/checkService';
+import { runCheck } from '../src/application/runCheck';
 import {
   ensureNotificationSetup,
   showAvailabilityNotification,
-} from '../src/services/notificationService';
-import { saveWatchConfig } from '../src/storage/configStorage';
+} from '../src/adapters/notifications';
+import { saveWatchConfig } from '../src/adapters/configStorage';
 import { DEFAULT_CONFIG, WatchConfig } from '../src/domain/watchConfig';
 
-jest.mock('../src/services/notificationService', () => ({
+jest.mock('../src/adapters/notifications', () => ({
   __esModule: true,
   AVAILABILITY_CHANNEL_ID: 'availability',
   ensureNotificationSetup: jest.fn(),
   showAvailabilityNotification: jest.fn(),
 }));
 
-jest.mock('../src/storage/configStorage', () => ({
+jest.mock('../src/adapters/configStorage', () => ({
   __esModule: true,
   saveWatchConfig: jest.fn(),
 }));

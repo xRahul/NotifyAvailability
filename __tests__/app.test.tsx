@@ -8,7 +8,7 @@ import {
   resumeWatchIfNeeded,
   startWatch,
   stopWatch,
-} from '../src/services/watchScheduler';
+} from '../src/adapters/backgroundFetch';
 import { WEB_PLATFORM_DESKTOP } from '../src/constants';
 
 const mockStore = new Map<string, string>();
@@ -70,7 +70,7 @@ jest.mock('react-native-webview', () => {
   };
 });
 
-jest.mock('../src/services/watchScheduler', () => ({
+jest.mock('../src/adapters/backgroundFetch', () => ({
   __esModule: true,
   startWatch: jest.fn(),
   stopWatch: jest.fn(),

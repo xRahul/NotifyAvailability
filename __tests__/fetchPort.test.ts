@@ -1,14 +1,14 @@
-import { runCheck } from '../src/services/checkService';
+import { runCheck } from '../src/application/runCheck';
 import { DEFAULT_CONFIG, WatchConfig } from '../src/domain/watchConfig';
 
-jest.mock('../src/services/notificationService', () => ({
+jest.mock('../src/adapters/notifications', () => ({
   __esModule: true,
   AVAILABILITY_CHANNEL_ID: 'availability',
   ensureNotificationSetup: jest.fn().mockResolvedValue(true),
   showAvailabilityNotification: jest.fn(),
 }));
 
-jest.mock('../src/storage/configStorage', () => ({
+jest.mock('../src/adapters/configStorage', () => ({
   __esModule: true,
   saveWatchConfig: jest.fn(),
 }));

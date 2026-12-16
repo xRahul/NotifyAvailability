@@ -6,7 +6,7 @@ import notifee, {
 import {
   ensureNotificationSetup,
   showAvailabilityNotification,
-} from '../src/services/notificationService';
+} from '../src/adapters/notifications';
 
 jest.mock('react-native-notify-kit', () => ({
   __esModule: true,
