@@ -11,9 +11,15 @@ const MINIMUM_FETCH_INTERVAL_MINUTES = 15;
 
 type Tick = () => Promise<void>;
 
+export type SchedulerBackend = Pick<
+  typeof BackgroundFetch,
+  'configure' | 'start' | 'stop' | 'finish'
+>;
+
 async function runGuardedTask(
   taskId: string,
   performCheck: (cfg: WatchConfig) => Promise<unknown>,
+  backend: SchedulerBackend,
 ): Promise<void> {
   try {
     const cfg = await loadWatchConfig();
@@ -24,12 +30,15 @@ async function runGuardedTask(
   } catch (error) {
     console.error('[watchScheduler]', error);
   } finally {
-    BackgroundFetch.finish(taskId);
+    backend.finish(taskId);
   }
 }
 
-export async function startWatch(onTick: Tick): Promise<void> {
-  await BackgroundFetch.configure(
+export async function startWatch(
+  onTick: Tick,
+  backend: SchedulerBackend = BackgroundFetch,
+): Promise<void> {
+  await backend.configure(
     {
       minimumFetchInterval: MINIMUM_FETCH_INTERVAL_MINUTES,
       stopOnTerminate: false,
@@ -37,33 +46,41 @@ export async function startWatch(onTick: Tick): Promise<void> {
       enableHeadless: true,
     },
     async taskId => {
-      await runGuardedTask(taskId, async () => onTick());
+      await runGuardedTask(taskId, async () => onTick(), backend);
     },
     taskId => {
       console.error('[watchScheduler] timeout', taskId);
-      BackgroundFetch.finish(taskId);
+      backend.finish(taskId);
     },
   );
-  await BackgroundFetch.start();
+  await backend.start();
 }
 
-export async function stopWatch(): Promise<void> {
-  await BackgroundFetch.stop();
+export async function stopWatch(
+  backend: SchedulerBackend = BackgroundFetch,
+): Promise<void> {
+  await backend.stop();
 }
 
-export async function resumeWatchIfNeeded(onTick: Tick): Promise<void> {
+export async function resumeWatchIfNeeded(
+  onTick: Tick,
+  backend: SchedulerBackend = BackgroundFetch,
+): Promise<void> {
   const cfg = await loadWatchConfig();
   if (cfg.taskSet === 'yes') {
-    await startWatch(onTick);
+    await startWatch(onTick, backend);
   } else {
-    await stopWatch();
+    await stopWatch(backend);
   }
 }
 
-export async function runScheduledCheck(event: HeadlessEvent): Promise<void> {
+export async function runScheduledCheck(
+  event: HeadlessEvent,
+  backend: SchedulerBackend = BackgroundFetch,
+): Promise<void> {
   if (event.timeout) {
-    BackgroundFetch.finish(event.taskId);
+    backend.finish(event.taskId);
     return;
   }
-  await runGuardedTask(event.taskId, runCheck);
+  await runGuardedTask(event.taskId, runCheck, backend);
 }

@@ -103,4 +103,12 @@ describe('notificationService', () => {
       });
     });
   });
+
+  it('calls requestPermission before createChannel on setup', async () => {
+    mocked.requestPermission.mockResolvedValue(withAuthorization(AuthorizationStatus.AUTHORIZED));
+    await ensureNotificationSetup();
+    expect(mocked.requestPermission.mock.invocationCallOrder[0]).toBeLessThan(
+      mocked.createChannel.mock.invocationCallOrder[0],
+    );
+  });
 });

@@ -5,13 +5,17 @@ import notifee, {
 
 export const AVAILABILITY_CHANNEL_ID = 'availability';
 
-export async function ensureNotificationSetup(): Promise<boolean> {
-  const settings = await notifee.requestPermission();
+export async function ensureChannel(): Promise<void> {
   await notifee.createChannel({
     id: AVAILABILITY_CHANNEL_ID,
     name: 'Availability Alerts',
     importance: AndroidImportance.HIGH,
   });
+}
+
+export async function ensureNotificationSetup(): Promise<boolean> {
+  const settings = await notifee.requestPermission();
+  await ensureChannel();
   return settings.authorizationStatus >= AuthorizationStatus.AUTHORIZED;
 }
 

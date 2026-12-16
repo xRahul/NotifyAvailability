@@ -264,4 +264,13 @@ describe('runScheduledCheck (headless)', () => {
     expect(mockedRunCheck).not.toHaveBeenCalled();
     expect(mockedFinish).toHaveBeenCalledWith('headless-4');
   });
+
+  it('uses injected SchedulerBackend for configure/start/finish', async () => {
+    const fake = { configure: jest.fn().mockResolvedValue(undefined), start: jest.fn().mockResolvedValue(undefined), stop: jest.fn().mockResolvedValue(undefined), finish: jest.fn() };
+    await startWatch(jest.fn().mockResolvedValue(undefined), fake);
+    expect(fake.configure).toHaveBeenCalledTimes(1);
+    expect(fake.start).toHaveBeenCalledTimes(1);
+    await runScheduledCheck({ taskId: 'injected-1', timeout: true }, fake);
+    expect(fake.finish).toHaveBeenCalledWith('injected-1');
+  });
 });
