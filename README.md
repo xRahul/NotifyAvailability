@@ -5,7 +5,7 @@
 [![Releases](https://img.shields.io/github/release/xRahul/NotifyAvailability.svg)](https://github.com/xRahul/NotifyAvailability/releases/latest)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/xRahul/NotifyAvailability/badge)](https://scorecard.dev/viewer/?uri=github.com/xRahul/NotifyAvailability)
 
-NotifyAvailability watches a webpage for you and posts a local notification when a piece of text appears on it. You pick a URL, the search text, and whether you care about presence or absence; the app re-checks about every 15 minutes in the background until you press Stop. The classic use case: get pinged when a movie booking site finally opens sales for your date.
+NotifyAvailability is an Android app that watches a webpage for you and posts a local notification when a piece of text appears on it. You pick a URL, the search text, and whether you care about presence or absence; the app re-checks about every 15 minutes in the background until you press Stop. The classic use case: get pinged when a movie booking site finally opens sales for your date.
 
 ## Features
 
@@ -16,7 +16,8 @@ NotifyAvailability watches a webpage for you and posts a local notification when
 - **Last Checked** — timestamp shown as relative time ("5 minutes ago"), or "Never" before any check has run
 - **Live preview** — while a watch is active, the page loads in an embedded WebView so you can eyeball what the checker sees
 - **Loading indicator** — spins during the first check after Start
-- **URL validation** — Start refuses URLs that lack the `http://` / `https://` prefix
+- **URL validation** — Start refuses URLs that lack the `https://` prefix
+- **Threshold alerts** — notifies when the alert condition starts holding, then at most once per hour while it continues to hold
 - **Auto-resume** — if the app closes while a watch is running, the watch resumes on next launch
 
 ## Tech Stack
@@ -66,7 +67,7 @@ CI runs all three on Node 24 for every push and pull request (`.github/workflows
 cd android && ./gradlew assembleRelease
 ```
 
-Release builds produce one APK per ABI (`armeabi-v7a`, `x86`, `arm64-v8a`, `x86_64`) instead of a single universal APK — roughly 20 MB each, and `arm64-v8a` covers most modern phones. Builds are signed in CI with a dedicated keystore supplied through four repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). When the secrets are absent, `android-release.yml` falls back to an unsigned debug-keystore artifact. The workflow cuts version releases on `v*` tags and republishes the rolling [`latest` pre-release](https://github.com/xRahul/NotifyAvailability/releases/tag/latest) with fresh per-ABI APKs on every merge to `master`. To rotate the signing key: generate a new keystore and update the four secrets.
+Release builds produce one APK per ABI (`armeabi-v7a`, `x86`, `arm64-v8a`, `x86_64`) instead of a single universal APK — roughly 20 MB each, and `arm64-v8a` covers most modern phones. Builds are signed in CI with a dedicated keystore supplied through four repository secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). When the secrets are absent, a release build produces unsigned APKs and never falls back to the debug key. The workflow cuts version releases on `v*` tags and republishes the rolling [`latest` pre-release](https://github.com/xRahul/NotifyAvailability/releases/tag/latest) with fresh per-ABI APKs on every merge to `master`. To rotate the signing key: generate a new keystore and update the four secrets.
 
 ## Architecture
 
@@ -109,7 +110,10 @@ Storage keys have not changed since the 2019 app (`url`, `searchText`, `taskSet`
 - **Tablet behaves like Mobile** — Tablet uses the same default User-Agent as Mobile; there is no tablet-specific one. Kept as-is to match the original app.
 - **Background cadence belongs to the OS** — Android's job scheduler enforces a 15-minute minimum interval and batches jobs under Doze, so checks can land later than the nominal ~15 minutes.
 - **Notification permission prompt** — the first Start triggers it. Notifications post to the channel id `availability`.
-- **iOS is a scaffold stub** — never built (`pod install` has not been run); `yarn ios` exists in package.json but expect nothing from it.
+
+## Privacy
+
+No analytics, tracking, or data collection. Configuration and check state stay on-device in AsyncStorage; the app contacts only the URL you configure. Notifications are local.
 
 ## Use Case
 

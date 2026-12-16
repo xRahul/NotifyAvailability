@@ -5,7 +5,6 @@
   "main": "index.ts",
   "scripts": {
     "android": "react-native run-android",
-    "ios": "react-native run-ios",
     "lint": "eslint .",
     "postinstall": "node scripts/patch-rn-gradle.js",
     "start": "react-native start",
