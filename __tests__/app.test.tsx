@@ -367,4 +367,12 @@ describe('App', () => {
     await waitFor(() => expect(screen.getByText('Stop Checking')).toBeTruthy());
     expect(mockedRequestPermission).toHaveBeenCalledTimes(2);
   });
+
+  it('renders the configuration screen deterministically', async () => {
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    const screen = await render(<App />);
+    await waitFor(() => expect(screen.getByText('Monitor Status:')).toBeTruthy());
+    expect(screen.toJSON()).toMatchSnapshot();
+    nowSpy.mockRestore();
+  });
 });
