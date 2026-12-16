@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
   ActivityIndicator,
   Button,
@@ -16,131 +16,32 @@ import SearchInput from './components/SearchInput';
 import SettingsSwitch from './components/SettingsSwitch';
 import PlatformPicker from './components/PlatformPicker';
 import { WEB_PLATFORM_DESKTOP, USER_AGENT_DESKTOP } from './constants';
-import { loadWatchConfig, saveWatchConfig } from './adapters/configStorage';
-import { ensureNotificationSetup } from './adapters/notifications';
-import { runCheck } from './application/runCheck';
-import {
-  resumeWatchIfNeeded,
-  startWatch,
-  stopWatch,
-} from './adapters/backgroundFetch';
-import { DEFAULT_CONFIG, WatchConfig, WebPlatformType, YesNo } from './domain/watchConfig';
 import { boolToYesNo } from './domain/codec';
+import { WebPlatformType, YesNo } from './domain/watchConfig';
 import { formatRelativeTime } from './domain/relativeTime';
+import { useWatchConfig } from './hooks/useWatchConfig';
 import styles from './Styles';
 
-const URL_PATTERN = /^https?:\/\//i;
-const URL_ERROR = 'URL must start with http:// or https://';
-
-async function performCheck(
-  cfg: WatchConfig,
-  onChecked: (lastChecked: string) => void,
-): Promise<void> {
-  await runCheck(cfg);
-  const stored = await loadWatchConfig();
-  onChecked(stored.lastChecked);
-}
-
 function App(): React.JSX.Element {
-  const [config, setConfig] = useState<WatchConfig>(DEFAULT_CONFIG);
-  const [loading, setLoading] = useState(false);
-  const [urlError, setUrlError] = useState<string | null>(null);
+  const {
+    config,
+    loading,
+    formError,
+    persist,
+    patchConfig,
+    startWatchFlow,
+    stopWatchFlow,
+  } = useWatchConfig();
 
   const searchTextInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const webViewRef = useRef<React.ComponentRef<typeof WebView>>(null);
-
-  const tick = useCallback(async (): Promise<void> => {
-    try {
-      const cfg = await loadWatchConfig();
-      await performCheck(cfg, lastChecked =>
-        setConfig(prev => ({ ...prev, lastChecked })),
-      );
-    } catch (error) {
-      console.error('[App] background check failed', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    const initialize = async (): Promise<void> => {
-      try {
-        const stored = await loadWatchConfig();
-        if (!active) {
-          return;
-        }
-        setConfig(stored);
-        await resumeWatchIfNeeded(tick);
-      } catch (error) {
-        console.error('[App] startup failed', error);
-      }
-    };
-    initialize();
-    return () => {
-      active = false;
-    };
-  }, [tick]);
-
-  const persist = <K extends keyof WatchConfig>(
-    key: K,
-    value: WatchConfig[K],
-  ): void => {
-    const patch: Partial<WatchConfig> = {};
-    patch[key] = value;
-    saveWatchConfig(patch).catch(error =>
-      console.error(`[App] failed to persist ${key}`, error),
-    );
-  };
-
-  const handleStart = async (): Promise<void> => {
-    const trimmedUrl = config.url.trim();
-    if (!URL_PATTERN.test(trimmedUrl)) {
-      setUrlError(URL_ERROR);
-      return;
-    }
-    setUrlError(null);
-    setLoading(true);
-    try {
-      if (!(await ensureNotificationSetup())) {
-        return;
-      }
-      setConfig(prev => ({ ...prev, url: trimmedUrl, taskSet: 'yes' }));
-      try {
-        await saveWatchConfig({ url: trimmedUrl, taskSet: 'yes' });
-        await startWatch(tick);
-        await performCheck({ ...config, url: trimmedUrl }, lastChecked =>
-          setConfig(prev => ({ ...prev, lastChecked })),
-        );
-      } catch (error) {
-        console.error('[App] watch start failed', error);
-      }
-    } catch (error) {
-      console.error('[App] start failed', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleStop = async (): Promise<void> => {
-    setConfig(prev => ({ ...prev, taskSet: 'no' }));
-    try {
-      await stopWatch();
-    } catch (error) {
-      console.error('[App] stop failed', error);
-    } finally {
-      try {
-        await saveWatchConfig({ taskSet: 'no' });
-      } catch (error) {
-        console.error('[App] failed to persist stop', error);
-      }
-    }
-  };
 
   const refreshWebView = (): void => {
     webViewRef.current?.reload();
   };
 
   const handlePlatformChange = (itemValue: WebPlatformType): void => {
-    setConfig(prev => ({ ...prev, webPlatformType: itemValue }));
+    patchConfig({ webPlatformType: itemValue });
     persist('webPlatformType', itemValue);
     refreshWebView();
   };
@@ -170,7 +71,7 @@ function App(): React.JSX.Element {
             <Text style={styles.inputLabel}>Webpage URL</Text>
             <UrlInput
               url={config.url}
-              setUrl={text => setConfig(prev => ({ ...prev, url: text }))}
+              setUrl={text => patchConfig({ url: text })}
               persist={persist}
               onSubmitEditing={handleUrlSubmit}
             />
@@ -181,7 +82,7 @@ function App(): React.JSX.Element {
               ref={searchTextInputRef}
               searchText={config.searchText}
               setSearchText={text =>
-                setConfig(prev => ({ ...prev, searchText: text }))
+                patchConfig({ searchText: text })
               }
               persist={persist}
             />
@@ -195,7 +96,7 @@ function App(): React.JSX.Element {
             value={config.caseSensitiveSearch === 'yes'}
             onValueChange={value => {
               const valStr: YesNo = boolToYesNo(value);
-              setConfig(prev => ({ ...prev, caseSensitiveSearch: valStr }));
+              patchConfig({ caseSensitiveSearch: valStr });
               persist('caseSensitiveSearch', valStr);
             }}
           />
@@ -205,7 +106,7 @@ function App(): React.JSX.Element {
             value={config.searchAbsence === 'yes'}
             onValueChange={value => {
               const valStr: YesNo = boolToYesNo(value);
-              setConfig(prev => ({ ...prev, searchAbsence: valStr }));
+              patchConfig({ searchAbsence: valStr });
               persist('searchAbsence', valStr);
             }}
           />
@@ -244,9 +145,9 @@ function App(): React.JSX.Element {
           </Text>
         </View>
 
-        {urlError !== null && (
+        {formError !== null && (
           <View style={styles.errorContainer}>
-            <Text style={styles.errorText}>{urlError}</Text>
+            <Text style={styles.errorText}>{formError}</Text>
           </View>
         )}
 
@@ -255,7 +156,7 @@ function App(): React.JSX.Element {
             <Button
               title="Start Checking"
               disabled={loading}
-              onPress={handleStart}
+              onPress={startWatchFlow}
               color="#2563eb"
             />
           )}
@@ -263,7 +164,7 @@ function App(): React.JSX.Element {
           {config.taskSet === 'yes' && (
             <Button
               title="Stop Checking"
-              onPress={handleStop}
+              onPress={stopWatchFlow}
               color="#dc2626"
             />
           )}
