@@ -99,7 +99,7 @@ jobs:
 
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,6 +119,9 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # disabled: build job must not read attacker-writable caches (zizmor cache-poisoning)
+          cache-disabled: true
 
       - name: Install Dependencies
         run: yarn install --frozen-lockfile
