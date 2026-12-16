@@ -72,27 +72,35 @@ Release builds produce one APK per ABI (`armeabi-v7a`, `x86`, `arm64-v8a`, `x86_
 
 ```
 src/
-├── App.tsx                     Composition root: config state, URL validation,
-│                               Start/Stop handlers, WebView preview
+├── App.tsx                     Composition root: UI wiring, validation display,
+│                               Start/Stop actions, WebView preview
 ├── Styles.ts                   Shared StyleSheet
 ├── constants.ts                Desktop User-Agent string, web platform values
-├── types.ts                    WatchConfig shape and defaults
-├── utils.ts                    formatRelativeTime and escapeRegExp helpers
-├── components/
-│   ├── UrlInput.tsx            URL field (memoized)
-│   ├── SearchInput.tsx         Search text field (memoized, forwards ref)
-│   ├── SettingsSwitch.tsx      Labeled switch: case sensitivity, absence mode
-│   └── PlatformPicker.tsx      Mobile/Desktop/Tablet picker
-├── services/
-│   ├── notificationService.ts  Channel setup and local notifications (notify-kit)
-│   ├── checkService.ts         Fetches the page and searches for the text
-│   └── watchScheduler.ts       startWatch / stopWatch / resumeWatchIfNeeded
-│                               over react-native-background-fetch
-└── storage/
-    └── configStorage.ts        loadWatchConfig / saveWatchConfig over AsyncStorage
+├── hooks/
+│   └── useWatchConfig.ts       Config state, persistence, mount resume, start/stop flows
+├── domain/                     Pure TypeScript, no native/IO imports
+│   ├── watchConfig.ts          WatchConfig shape and defaults
+│   ├── codec.ts                yes/no <-> boolean helpers
+│   ├── relativeTime.ts         formatRelativeTime helper
+│   ├── escapeRegExp.ts         regex escaping helper
+│   └── checkDecision.ts        matchesText, isAlertState, userAgentFor
+├── application/
+│   └── runCheck.ts             Fetch, match, persist lastChecked, notify
+├── adapters/
+│   ├── notifications.ts        Channel setup and local notifications (notify-kit)
+│   ├── backgroundFetch.ts      startWatch / stopWatch / resumeWatchIfNeeded
+│   │                           over react-native-background-fetch
+│   └── configStorage.ts        loadWatchConfig / saveWatchConfig over AsyncStorage
+└── components/
+    ├── UrlInput.tsx            URL field (memoized)
+    ├── SearchInput.tsx         Search text field (memoized, forwards ref)
+    ├── SettingsSwitch.tsx      Labeled switch: case sensitivity, absence mode
+    └── PlatformPicker.tsx      Mobile/Desktop/Tablet picker
 ```
 
-App.tsx loads the persisted config on launch, resumes a running watch if there was one, and wires the memoized components to `saveWatchConfig`. Services own everything native: notifications, page checks, and the periodic schedule.
+`useWatchConfig.ts` loads the persisted config on launch, resumes a running watch if there was one, and wires the memoized components to `saveWatchConfig`. Adapters own everything native: notifications, page checks, and the periodic schedule; the domain layer (`src/domain/`) stays pure TypeScript.
+
+Package manager: Yarn 1.x only (`yarn.lock` is tracked; `package-lock.json` is ignored).
 
 Storage keys have not changed since the 2019 app (`url`, `searchText`, `taskSet`, `webPlatformType`, `lastChecked`, `caseSensitiveSearch`, `searchAbsence`, with `yes`/`no` values), so existing installs upgrade with zero migration.
 
